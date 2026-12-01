@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>CorrView – visualizzatore correlativo</title>
+<meta name="description" content="CorrView – independent, lightweight viewer for correlative microscopy projects (.a5proj). Runs locally in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#17181b;--pn:#222428;--pn2:#2b2e33;--ln:#3a3d44;--tx:#d9dbe0;--mu:#8b9099;--ac:#3d8bfd;--ac2:#2a64b8;--wa:#e0a43a;--er:#e05050;--ok:#4cc27a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--pn2);border:1px solid var(--ln);border-radius:4px;padding:3px 7px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:#5a5f69;background:#33363c}
+button.on{background:var(--ac2);border-color:var(--ac)}
+button:disabled{opacity:.45;cursor:default}
+select,input[type=number],input[type=text]{background:#1b1c20;border:1px solid var(--ln);border-radius:4px;padding:3px 5px}
+input[type=number]{width:78px}
+input[type=range]{accent-color:var(--ac)}
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100%}
+#top{display:flex;gap:4px;align-items:center;padding:5px 8px;background:var(--pn);border-bottom:1px solid var(--ln);flex-wrap:wrap}
+#top .sep{width:1px;height:22px;background:var(--ln);margin:0 2px}
+@media (max-width:1500px){#top{font-size:12px}#top button{padding:2px 5px}#main{grid-template-columns:250px 1fr 310px}}
+#top .brand{font-weight:700;letter-spacing:.3px;margin-right:6px}
+#top .sp{flex:1}
+#main{display:grid;grid-template-columns:290px 1fr 330px;min-height:0}
+#left,#right{background:var(--pn);overflow:auto;min-height:0}
+#left{border-right:1px solid var(--ln)}
+#right{border-left:1px solid var(--ln)}
+#view{position:relative;min-width:0;min-height:0;overflow:hidden;background:#0d0e10}
+#gl,#ov{position:absolute;inset:0;width:100%;height:100%}
+#ov{cursor:grab}
+#ov.move{cursor:move}#ov.rot{cursor:alias}#ov.anc{cursor:crosshair}#ov.zone{cursor:cell}#ov.drag{cursor:grabbing}
+#drop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--mu);text-align:center;padding:30px;pointer-events:none}
+#drop b{color:var(--tx);font-size:16px}
+#drop.hot{background:rgba(61,139,253,.12);outline:2px dashed var(--ac);outline-offset:-10px}
+#status{display:flex;gap:16px;padding:3px 10px;background:var(--pn);border-top:1px solid var(--ln);color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+#status .r{margin-left:auto}
+h3{margin:0;padding:8px 10px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mu);border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:6px}
+h3 .sp{flex:1}
+#layers{padding:4px 0 20px}
+.grp{display:flex;align-items:center;gap:5px;padding:5px 6px 5px 4px;background:var(--pn2);border-top:1px solid var(--ln);font-weight:600;cursor:pointer;user-select:none}
+.grp .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp .cnt{color:var(--mu);font-weight:400;font-size:11px}
+.grp button{padding:0 5px;font-size:11px;line-height:16px}
+.grp .tw{width:12px;color:var(--mu);text-align:center}
+.it{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 22px;cursor:pointer;user-select:none;border-left:3px solid transparent}
+.it:hover{background:#2a2d32}
+.it.dropB{box-shadow:inset 0 2px 0 var(--ac)}.it.dropA{box-shadow:inset 0 -2px 0 var(--ac)}.grp.dropIn{box-shadow:inset 0 -2px 0 var(--ac)}.it.dragging{opacity:.45}
+.it.sel{background:#243450;border-left-color:var(--ac)}
+.it .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it.off .nm{color:var(--mu)}
+.dot{width:8px;height:8px;border-radius:50%;background:#555;flex:none}
+.dot.locked{background:transparent;border:1px dashed #9aa}.dot.loading{background:var(--wa)}.dot.ready{background:var(--ok)}.dot.missing,.dot.error{background:var(--er)}.dot.empty{background:#444;border:1px solid #777}
+input[type=checkbox]{accent-color:var(--ac);margin:0}
+details{border-bottom:1px solid var(--ln)}
+summary{padding:8px 10px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mu);cursor:pointer;user-select:none}
+summary:hover{color:var(--tx)}
+.sec{padding:4px 10px 12px}
+.row{display:flex;align-items:center;gap:6px;margin:5px 0;flex-wrap:wrap}
+.row label{color:var(--mu);min-width:72px}
+.row .grow{flex:1}
+.muted{color:var(--mu)}
+.small{font-size:11px}
+.ch{border:1px solid var(--ln);border-radius:6px;padding:6px;margin:6px 0;background:#1d1f23}
+.ch .hd{display:flex;align-items:center;gap:6px}
+.ch .hd .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch canvas{width:100%;height:56px;display:block;margin:5px 0 3px;background:#111;border-radius:3px;cursor:ew-resize}
+.ch input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--ln);background:none;border-radius:3px}
+.ch .vals{display:flex;gap:5px;align-items:center}
+.ch .vals input{width:66px}
+.ch .vals input[type=range]{flex:1;width:auto}
+.btns{display:flex;gap:5px;flex-wrap:wrap}
+.pt{display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums;font-size:12px}
+.pt .n{width:18px;text-align:center;border-radius:3px;background:#444}
+.note{background:#1d2633;border:1px solid #2c3d57;border-radius:6px;padding:7px 8px;color:#b9c7da;font-size:12px;margin:6px 0}
+.warn{background:#33261a;border-color:#5a4127;color:#e5c79a}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#000c;color:#fff;padding:7px 14px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .25s;max-width:80%;text-align:center}
+#toast.show{opacity:1}
+#grant{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:none;align-items:center;gap:12px;background:#1d2a3d;border:1px solid var(--ac);border-radius:8px;padding:9px 12px;color:#dbe6f5;max-width:min(720px,92%);box-shadow:0 6px 24px #0008;z-index:3}
+#grant.show{display:flex}#grant button{background:var(--ac2);border-color:var(--ac);font-weight:600}
+#prog{position:absolute;left:10px;top:10px;background:#000a;padding:4px 9px;border-radius:5px;color:#ddd;font-size:12px;display:none;pointer-events:none}
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9}
+.modal.show{display:flex}
+.modal .box{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:16px;max-width:640px;max-height:80vh;overflow:auto}
+.modal h2{margin:0 0 10px;font-size:16px}
+.modal ul{padding-left:18px;margin:6px 0}
+.modal li{margin:3px 0}
+kbd{background:#333;border:1px solid #555;border-radius:3px;padding:0 4px;font-size:11px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <span class="brand" title="CorrView">CV</span>
+    <button id="bOpen" data-t="open"></button>
+    <button id="bImport" data-t="import"></button>
+    <span class="sep"></span>
+    <button id="bSave" data-t="saveS"></button>
+    <button id="bLoad" data-t="loadS"></button>
+    <button id="bPng" data-t="export"></button>
+    <button id="bZen" data-t="exportZen"></button>
+    <span class="sep"></span>
+    <button class="tool on" data-tool="pan" data-t="tPan"></button>
+    <button class="tool" data-tool="move" data-t="tMove"></button>
+    <button class="tool" data-tool="rot" data-t="tRot"></button>
+    <button class="tool" data-tool="anc" data-t="tAnc"></button>
+    <button class="tool" data-tool="zone" data-t="tZone"></button>
+    <span class="sep"></span>
+    <button id="bApply" data-t="ancApplyS" disabled></button>
+    <button id="bUndo" data-tt="undo">↶</button>
+    <button id="bRedo" data-tt="redo">↷</button>
+    <button id="bFit" data-t="fit"></button>
+    <span class="sp"></span>
+    <select id="sCap" data-tt="maxres"><option value="1024">1024 px</option><option value="2048" selected>2048 px</option><option value="4096">4096 px</option><option value="8192">8192 px</option></select>
+    <label class="muted"><input type="checkbox" id="cOut"> <span data-t="outlines"></span></label>
+    <label class="muted"><input type="checkbox" id="cInvY"> <span data-t="invY"></span></label>
+    <select id="sLang"><option value="en">EN</option><option value="it">IT</option><option value="es">ES</option></select>
+    <button id="bHelp" title="Help / About">?</button>
+  </div>
+  <div id="main">
+    <div id="left">
+      <h3><span data-t="layers"></span><span class="sp"></span><button id="bAllOn" class="small" data-t="allOn"></button><button id="bAllOff" class="small" data-t="allOff"></button></h3>
+      <div id="layers"></div>
+    </div>
+    <div id="view">
+      <canvas id="gl"></canvas>
+      <canvas id="ov"></canvas>
+      <div id="drop"><b data-t="dropTitle"></b><div data-t="dropHint"></div></div>
+      <div id="prog"></div>
+      <div id="grant"><span id="grantMsg"></span><button id="bGrant"></button></div>
+      <div id="toast"></div>
+    </div>
+    <div id="right">
+      <details open id="dDisp"><summary data-t="display"></summary><div class="sec" id="pDisp"></div></details>
+      <details open id="dTr"><summary data-t="transform"></summary><div class="sec" id="pTr"></div></details>
+      <details open id="dAl"><summary data-t="align"></summary><div class="sec" id="pAl"></div></details>
+    </div>
+  </div>
+  <div id="status"><span id="stXY">—</span><span id="stName"></span><span class="r" id="stInfo"></span></div>
+</div>
+<div class="modal" id="mHelp"><div class="box" id="helpBox"></div></div>
+<input type="file" id="fDir" webkitdirectory multiple hidden>
+<input type="file" id="fProj" accept=".a5proj" hidden>
+<input type="file" id="fImg" multiple hidden accept=".czi,.tif,.tiff,.png,.jpg,.jpeg,.bmp,.gif,.webp,.mrc,.st,.map">
+<input type="file" id="fSes" hidden accept=".json">
+<script>
+'use strict';
+/* ======================================================================
+   CorrView – visualizzatore leggero per progetti ZEN Connect / Atlas 5
+   Un solo file HTML, nessuna installazione. Legge .a5proj, CZI (non
+   compressi), TIFF, MRC, JPG/PNG. Tutto resta sul computer dell'utente.
+   ====================================================================== */
+
+// ---------------------------------------------------------------- i18n
+const I18N={
+ it:{copyHint:'Il salvataggio di file non è disponibile in questo browser. Copia questo testo in un nuovo file con il nome indicato sopra (Chrome o Edge salvano direttamente).',imgHint:'Il salvataggio di file non è disponibile in questo browser: clic destro sull’immagine e «Salva immagine con nome…».',zenNoPng:'I {0} file PNG di zone/immagini importate non sono stati scritti: usa Chrome o Edge per esportare a ZEN.',tZone:'▭ Zona',exportZen:'Esporta per ZEN…',zoneName:'Nome della zona:',zoneDef:'Zona {0}',zones:'Zone',zoneHint:'Trascina un rettangolo per marcare una zona.',
+  zoneLabel:'Nome zona',zoneColor:'Colore',zenDone:'Salvato «{0}» nella cartella del progetto ({1} immagini spostate, {2} zone/immagini aggiunte). Aprilo in ZEN.',
+  zenDl:'Scaricato «{0}»{1}. Metti il .a5proj accanto al progetto originale e i PNG nella cartella «{2}», poi aprilo in ZEN.',zenPng:' e {0} file PNG',
+  zenNoProj:'Apri prima un progetto.',zenSkip:'Non esportate (formato non supportato per ZEN): {0}',zenAsk:'Scrivere «{0}» nella cartella del progetto? Il progetto originale non viene modificato.',
+  noFsa:'Il browser ha bloccato il selettore di file; uso quello standard. Clicca di nuovo «Apri progetto…» se non si apre nulla.',
+open:'Apri progetto…',dropTitle:'Apri un progetto ZEN Connect / Atlas (.a5proj)',
+  dropHint:'Clicca «Apri progetto…» e scegli il file .a5proj. Puoi anche trascinare qui la cartella del progetto, o singole immagini (CZI, TIF, JPG, PNG, MRC) per importarle.',
+  grantMsg:'Progetto aperto. Consenti l’accesso alla sua cartella per caricare le immagini.',
+  grantBtn:'Consenti accesso alle immagini…',grantAgain:'Consenti accesso',wrongDir:'Questa cartella non contiene {0}. Scegli la cartella che contiene il file .a5proj.',st_locked:'in attesa di accesso alla cartella',
+tAnc:'⚓ Ancore',align:'Trasformazione con ancore',ancApplyS:'✓ Applica',
+  ancHelp0:'Nessuna ancora: trascina un’immagine selezionata per spostare tutta la selezione. Clic per mettere un’ancora (max 3). Clic destro su un’ancora per toglierla.',
+  ancHelp1:'1 ancora: trascina per ruotare E scalare insieme la selezione attorno all’ancora (allontanandoti si ingrandisce, avvicinandoti si rimpicciolisce; Maiusc: solo rotazione). Trascina l’ancora per spostare tutto.',
+  ancHelp2:'2 ancore: trascina per stirare/inclinare la selezione con le due ancore ferme. Trascina un’ancora per ruotare e scalare attorno all’altra.',
+  ancHelp3:'3 ancore: trascina un’ancora; le altre due restano ferme (trasformazione affine completa).',
+  ancSel:'Immagini da trasformare',anchors:'Ancore',ancClear:'Togli ancore',ancApply:'✓ Applica trasformazione',ancUndo:'↶ Annulla',ancCancel:'Annulla tutto',
+  ancPending:'Non ancora applicato: {0} passo/i. Applica per confermare, Annulla per tornare indietro.',ancNone:'Nessuna modifica in sospeso.',ancApplied:'Trasformazione applicata a {0} immagini.',
+  ancMax:'Massimo 3 ancore.',ancLocked:'Con 3 ancore trascina una delle ancore.',ancNoSel:'Seleziona prima le immagini da trasformare (lista o strumento Naviga).',ancTool:'Strumento ancore',import:'Importa immagini…',saveS:'Salva sessione',loadS:'Carica sessione',export:'Esporta PNG',
+  tPan:'✋ Naviga',tMove:'✥ Sposta',tRot:'⟳ Ruota',tPts:'⌖ Punti',undo:'Annulla (Ctrl+Z)',redo:'Ripeti (Ctrl+Y)',fit:'Adatta vista',
+  maxres:'Risoluzione max',outlines:'Contorni',invY:'Inverti Y',layers:'Immagini',allOn:'Tutte',allOff:'Nessuna',
+  display:'Visualizzazione',transform:'Trasformazione',noSel:'Seleziona un’immagine nella lista o cliccandoci sopra.',
+  opacity:'Opacità',blackT:'Nero trasparente',zmip:'Proiezione max (MIP)',zplane:'Piano Z',channels:'Canali',auto:'Auto',full:'Min/Max',gamma:'Gamma',
+  autoAll:'Auto tutti i canali',copyDisp:'Copia impostazioni alle selezionate',fullres:'Carica a piena risoluzione',file:'File',size:'Dimensione',pxs:'Pixel',
+  status:'Stato',st_idle:'in attesa',st_loading:'caricamento…',st_ready:'pronta',st_missing:'file non trovato',st_error:'errore',st_empty:'file senza dati immagine',
+  multiSel:'{0} immagini selezionate',center:'Centro (µm)',rot:'Rotazione (°)',scale:'Scala',pxsize:'Pixel (µm/px)',apply:'Applica',
+  flipH:'Specchia ↔',flipV:'Specchia ↕',resetPos:'Ripristina posizione del progetto',stagePos:'Coordinate di acquisizione',stageTip:'Posizione registrata dal microscopio al momento dell’acquisizione, senza gli allineamenti applicati nel progetto',order:'Ordine',top:'In cima',bottom:'In fondo',remove:'Rimuovi',
+  alHelp:'1) Seleziona le immagini da spostare (anche più di una). 2) Attiva «⌖ Punti». 3) Clicca un dettaglio sull’immagine da spostare (arancio) e poi lo stesso dettaglio sull’immagine di riferimento (azzurro). Ripeti per 3 coppie. 4) «Applica»: la stessa trasformazione viene applicata a tutte le immagini selezionate.',
+  alMode:'Tipo',alAff:'Affine (≥3 punti)',alSim:'Rigida + scala (≥2)',alTr:'Solo traslazione (≥1)',alStart:'Attiva modalità punti',alClear:'Cancella punti',alUndoPt:'Togli ultimo',alApply:'Applica alle selezionate',
+  alNeed:'Servono almeno {0} coppie complete.',alNoSel:'Seleziona prima le immagini da spostare.',alDone:'Trasformazione applicata a {0} immagini.',rms:'Errore residuo (RMS)',moving:'Da spostare',pairs:'Coppie di punti',
+  src:'immagine da spostare',dst:'riferimento',noProj:'Nessun file .a5proj trovato in questa cartella.',dataDir:'Hai scelto la cartella «_data»: scegli invece la cartella che la contiene (dove c’è il file .a5proj).',reading:'Lettura della cartella… ({0} file)',retry:'Il selettore di cartelle non è disponibile qui: clicca di nuovo «Apri cartella progetto…».',openErr:'Errore aprendo il progetto: {0}',importAll:'Nessun progetto trovato. Importare le {0} immagini trovate come livelli?',
+  chooseProj:'Trovati più progetti. Numero del progetto da aprire:',imported:'Importate',loaded:'Progetto caricato: {0} immagini ({1} file mancanti).',
+  saved:'Sessione salvata.',sesLoaded:'Sessione caricata.',sesBad:'File di sessione non valido.',unsupComp:'Compressione CZI non supportata ({0}). Salva il file non compresso in ZEN.',
+  unsupTif:'TIFF non supportato: {0}',noWebgl:'Questo browser non supporta WebGL2. Usa Chrome, Edge o Firefox aggiornati.',loadingN:'Caricamento: {0} in coda',
+  needFolder:'Per i file del progetto serve la cartella intera: usa «Apri progetto…».',hiddenTip:'Doppio clic su un’immagine nella lista per centrarla.',
+  ofProject:'del progetto',zoomTo:'Centra',dataRange:'Dati',moveHint:'Trascina per spostare le immagini selezionate (frecce: spostamento fine).',rotHint:'Trascina attorno al centro della selezione per ruotare (Maiusc: passi di 15°).',
+  help:'<h2>CorrView – guida rapida</h2><ul><li><b>Apri progetto…</b>: scegli la cartella con il file <code>.a5proj</code> (e la sua cartella <code>_data</code>). Le immagini vengono posizionate con le coordinate del progetto.</li><li><b>Navigazione</b>: rotella = zoom, trascina = sposta la vista, clic = seleziona l’immagine sotto il cursore (<kbd>Ctrl</kbd>/<kbd>Maiusc</kbd> per selezione multipla). Doppio clic nella lista = centra l’immagine.</li><li><b>Canali e istogramma</b>: nel pannello «Visualizzazione» accendi/spegni i canali, cambia colore, trascina le linee di minimo/massimo sull’istogramma, regola gamma e opacità. «Nero trasparente» rende trasparenti le zone scure (utile per sovrapporre fluorescenza su EM).</li><li><b>Z-stack</b>: di default si vede la proiezione di massima intensità; togli la spunta per scegliere un piano.</li><li><b>Spostare/ruotare</b>: strumenti «✥ Sposta» e «⟳ Ruota», oppure valori numerici nel pannello «Trasformazione». Frecce = spostamento fine. Tutto vale per tutte le immagini selezionate.</li><li><b>Ancore</b>: seleziona le immagini da trasformare e attiva «⚓ Ancore». Clicca per mettere fino a 3 ancore, poi trascina: 0 ancore = sposta, 1 = ruota/scala attorno, 2 = stira/inclina con entrambe ferme, 3 = trascina un’ancora con le altre due ferme. «✓ Applica» conferma, «↶» / Ctrl+Z torna indietro.</li><li><b>Importa immagini…</b> o trascina file nella vista: CZI, TIF, JPG, PNG, MRC.</li><li><b>Salva sessione</b>: salva posizioni e impostazioni in un file <code>.json</code> (il progetto originale non viene mai modificato). «Carica sessione» lo riapplica dopo aver aperto il progetto.</li><li><b>Risoluzione max</b>: limita i pixel caricati per immagine per risparmiare memoria; «Carica a piena risoluzione» per l’immagine selezionata.</li></ul><p class="muted">Scorciatoie: <kbd>Ctrl+Z</kbd> annulla, <kbd>Ctrl+Y</kbd> ripeti, <kbd>F</kbd> adatta vista, <kbd>Canc</kbd> rimuove immagini importate, <kbd>Esc</kbd> annulla selezione/punti.</p><p class="muted">Formati: CZI non compressi (anche mosaici e Z-stack), TIFF 8/16/32 bit (non compressi, LZW, Deflate), MRC, immagini standard. I dati non lasciano mai il computer.</p><p class="muted"><b>Informazioni.</b> CorrView 1.0 (dicembre 2026) è un software indipendente, non affiliato, approvato o supportato da Carl Zeiss Microscopy o Fibics. ZEISS, ZEN, CZI e Atlas sono marchi dei rispettivi proprietari; CorrView legge questi file solo per compatibilità. Tutte le immagini vengono elaborate localmente nel browser: nulla viene caricato in rete.</p>'},
+ es:{copyHint:'Guardar archivos no está disponible en este navegador. Copia este texto en un archivo nuevo con el nombre indicado arriba (Chrome o Edge guardan directamente).',imgHint:'Guardar archivos no está disponible en este navegador: clic derecho en la imagen y «Guardar imagen como…».',zenNoPng:'Los {0} archivos PNG de zonas/imágenes importadas no se han podido escribir: usa Chrome o Edge para exportar a ZEN.',tZone:'▭ Zona',exportZen:'Exportar para ZEN…',zoneName:'Nombre de la zona:',zoneDef:'Zona {0}',zones:'Zonas',zoneHint:'Arrastra un rectángulo para marcar una zona.',
+  zoneLabel:'Nombre de la zona',zoneColor:'Color',zenDone:'Guardado «{0}» en la carpeta del proyecto ({1} imágenes movidas, {2} zonas/imágenes añadidas). Ábrelo en ZEN.',
+  zenDl:'Descargado «{0}»{1}. Pon el .a5proj junto al proyecto original y los PNG en su carpeta «{2}», luego ábrelo en ZEN.',zenPng:' y {0} archivo(s) PNG',
+  zenNoProj:'Abre primero un proyecto.',zenSkip:'No exportadas (formato no soportado para ZEN): {0}',zenAsk:'¿Escribir «{0}» en la carpeta del proyecto? El proyecto original no se modifica.',
+  noFsa:'El navegador bloqueó el selector de archivos; uso el estándar. Pulsa otra vez «Abrir proyecto…» si no se abre nada.',
+open:'Abrir proyecto…',dropTitle:'Abre un proyecto ZEN Connect / Atlas (.a5proj)',
+  dropHint:'Pulsa «Abrir proyecto…» y elige el archivo .a5proj. También puedes arrastrar aquí la carpeta del proyecto, o imágenes sueltas (CZI, TIF, JPG, PNG, MRC) para importarlas.',
+  grantMsg:'Proyecto abierto. Permite el acceso a su carpeta para cargar las imágenes.',
+  grantBtn:'Permitir acceso a las imágenes…',grantAgain:'Permitir acceso',wrongDir:'Esta carpeta no contiene {0}. Elige la carpeta que contiene el archivo .a5proj.',st_locked:'esperando acceso a la carpeta',
+tAnc:'⚓ Anclas',align:'Transformación con anclas',ancApplyS:'✓ Aplicar',
+  ancHelp0:'Sin anclas: arrastra una imagen seleccionada para mover toda la selección. Clic para poner un ancla (máx 3). Clic derecho en un ancla para quitarla.',
+  ancHelp1:'1 ancla: arrastra para rotar Y escalar a la vez la selección alrededor del ancla (alejándote se agranda, acercándote se achica; Mayús: solo rotación). Arrastra el ancla para mover todo.',
+  ancHelp2:'2 anclas: arrastra para estirar/inclinar la selección con las dos anclas fijas. Arrastra un ancla para rotar y escalar alrededor de la otra.',
+  ancHelp3:'3 anclas: arrastra un ancla; las otras dos quedan fijas (transformación afín completa).',
+  ancSel:'Imágenes a transformar',anchors:'Anclas',ancClear:'Quitar anclas',ancApply:'✓ Aplicar transformación',ancUndo:'↶ Deshacer',ancCancel:'Cancelar todo',
+  ancPending:'Aún no aplicado: {0} paso(s). Aplicar para confirmar, Deshacer para volver atrás.',ancNone:'No hay cambios pendientes.',ancApplied:'Transformación aplicada a {0} imágenes.',
+  ancMax:'Máximo 3 anclas.',ancLocked:'Con 3 anclas arrastra una de las anclas.',ancNoSel:'Selecciona primero las imágenes a transformar (lista o herramienta Navegar).',ancTool:'Herramienta anclas',
+help:'<h2>CorrView – guía rápida</h2><ul><li><b>Abrir proyecto…</b>: elige la carpeta con el archivo <code>.a5proj</code> (y su carpeta <code>_data</code>). Las imágenes se colocan con las coordenadas del proyecto.</li><li><b>Navegación</b>: rueda = zoom, arrastrar = mover la vista, clic = seleccionar la imagen bajo el cursor (<kbd>Ctrl</kbd>/<kbd>Mayús</kbd> para selección múltiple). Doble clic en la lista = centrar la imagen.</li><li><b>Canales e histograma</b>: en el panel «Visualización» enciende/apaga canales, cambia el color, arrastra las líneas de mínimo/máximo en el histograma, ajusta gamma y opacidad. «Negro transparente» hace transparentes las zonas oscuras (útil para superponer fluorescencia sobre EM).</li><li><b>Z-stack</b>: por defecto se ve la proyección de máxima intensidad; quita la marca para elegir un plano.</li><li><b>Mover/rotar</b>: herramientas «✥ Mover» y «⟳ Rotar», o valores numéricos en el panel «Transformación». Flechas = ajuste fino. Todo se aplica a todas las imágenes seleccionadas.</li><li><b>Anclas</b>: selecciona las imágenes a transformar y activa «⚓ Anclas». Haz clic para poner hasta 3 anclas y arrastra: 0 anclas = mover, 1 = rotar/escalar alrededor, 2 = estirar/inclinar con ambas fijas, 3 = arrastrar un ancla con las otras dos fijas. «✓ Aplicar» confirma, «↶» / Ctrl+Z vuelve atrás.</li><li><b>Importar imágenes…</b> o arrastra archivos a la vista: CZI, TIF, JPG, PNG, MRC.</li><li><b>Guardar sesión</b>: guarda posiciones y ajustes en un archivo <code>.json</code> (el proyecto original nunca se modifica). «Cargar sesión» lo vuelve a aplicar después de abrir el proyecto.</li><li><b>Resolución máx</b>: limita los píxeles cargados por imagen para ahorrar memoria; «Cargar a resolución completa» para la imagen seleccionada.</li></ul><p class="muted">Atajos: <kbd>Ctrl+Z</kbd> deshacer, <kbd>Ctrl+Y</kbd> rehacer, <kbd>F</kbd> ajustar vista, <kbd>Supr</kbd> quita imágenes importadas, <kbd>Esc</kbd> anula selección/puntos.</p><p class="muted">Formatos: CZI sin compresión (también mosaicos y Z-stack), TIFF 8/16/32 bit (sin compresión, LZW, Deflate), MRC, imágenes estándar. Los datos nunca salen del ordenador.</p><p class="muted"><b>Acerca de.</b> CorrView 1.0 (diciembre de 2026) es un software independiente, no afiliado, respaldado ni soportado por Carl Zeiss Microscopy ni Fibics. ZEISS, ZEN, CZI y Atlas son marcas de sus respectivos propietarios; CorrView solo lee estos archivos por compatibilidad. Todas las imágenes se procesan localmente en el navegador: no se sube nada a internet.</p>',import:'Importar imágenes…',saveS:'Guardar sesión',loadS:'Cargar sesión',export:'Exportar PNG',
+  tPan:'✋ Navegar',tMove:'✥ Mover',tRot:'⟳ Rotar',tPts:'⌖ Puntos',undo:'Deshacer (Ctrl+Z)',redo:'Rehacer (Ctrl+Y)',fit:'Ajustar vista',
+  maxres:'Resolución máx',outlines:'Contornos',invY:'Invertir Y',layers:'Imágenes',allOn:'Todas',allOff:'Ninguna',
+  display:'Visualización',transform:'Transformación',noSel:'Selecciona una imagen en la lista o haciendo clic sobre ella.',
+  opacity:'Opacidad',blackT:'Negro transparente',zmip:'Proyección máx (MIP)',zplane:'Plano Z',channels:'Canales',auto:'Auto',full:'Mín/Máx',gamma:'Gamma',
+  autoAll:'Auto todos los canales',copyDisp:'Copiar ajustes a las seleccionadas',fullres:'Cargar a resolución completa',file:'Archivo',size:'Tamaño',pxs:'Píxel',
+  status:'Estado',st_idle:'en espera',st_loading:'cargando…',st_ready:'lista',st_missing:'archivo no encontrado',st_error:'error',st_empty:'archivo sin datos de imagen',
+  multiSel:'{0} imágenes seleccionadas',center:'Centro (µm)',rot:'Rotación (°)',scale:'Escala',pxsize:'Píxel (µm/px)',apply:'Aplicar',
+  flipH:'Espejo ↔',flipV:'Espejo ↕',resetPos:'Restaurar posición del proyecto',stagePos:'Coordenadas de adquisición',stageTip:'Posición registrada por el microscopio al adquirir, sin los alineamientos aplicados en el proyecto',order:'Orden',top:'Arriba',bottom:'Abajo',remove:'Quitar',
+  alHelp:'1) Selecciona las imágenes que quieres mover (puede ser más de una). 2) Activa «⌖ Puntos». 3) Haz clic en un detalle de la imagen a mover (naranja) y luego en el mismo detalle de la imagen de referencia (celeste). Repite para 3 parejas. 4) «Aplicar»: la misma transformación se aplica a todas las imágenes seleccionadas.',
+  alMode:'Tipo',alAff:'Afín (≥3 puntos)',alSim:'Rígida + escala (≥2)',alTr:'Solo traslación (≥1)',alStart:'Activar modo puntos',alClear:'Borrar puntos',alUndoPt:'Quitar último',alApply:'Aplicar a las seleccionadas',
+  alNeed:'Se necesitan al menos {0} parejas completas.',alNoSel:'Selecciona primero las imágenes a mover.',alDone:'Transformación aplicada a {0} imágenes.',rms:'Error residual (RMS)',moving:'A mover',pairs:'Parejas de puntos',
+  src:'imagen a mover',dst:'referencia',noProj:'No se encontró ningún .a5proj en esta carpeta.',dataDir:'Has elegido la carpeta «_data»: elige la carpeta que la contiene (donde está el archivo .a5proj).',reading:'Leyendo la carpeta… ({0} archivos)',retry:'El selector de carpetas no está disponible aquí: pulsa otra vez «Abrir carpeta del proyecto…».',openErr:'Error al abrir el proyecto: {0}',importAll:'No se encontró ningún proyecto. ¿Importar las {0} imágenes encontradas como capas?',
+  chooseProj:'Hay varios proyectos. Número del proyecto a abrir:',imported:'Importadas',loaded:'Proyecto cargado: {0} imágenes ({1} archivos faltantes).',
+  saved:'Sesión guardada.',sesLoaded:'Sesión cargada.',sesBad:'Archivo de sesión no válido.',unsupComp:'Compresión CZI no soportada ({0}). Guarda el archivo sin compresión en ZEN.',
+  unsupTif:'TIFF no soportado: {0}',noWebgl:'Este navegador no soporta WebGL2. Usa Chrome, Edge o Firefox actualizados.',loadingN:'Cargando: {0} en cola',
+  needFolder:'Para los archivos del proyecto hace falta la carpeta completa: usa «Abrir proyecto…».',hiddenTip:'Doble clic en una imagen de la lista para centrarla.',
+  ofProject:'del proyecto',zoomTo:'Centrar',dataRange:'Datos',moveHint:'Arrastra para mover las imágenes seleccionadas (flechas: ajuste fino).',rotHint:'Arrastra alrededor del centro de la selección para rotar (Mayús: pasos de 15°).'},
+ en:{copyHint:'Saving files is not available in this browser. Copy this text into a new file with the name shown above (Chrome or Edge can save directly).',imgHint:'Saving files is not available in this browser: right-click the image and choose “Save image as…”.',zenNoPng:'The {0} PNG file(s) of zones/imported images could not be written: use Chrome or Edge to export to ZEN.',tZone:'▭ Zone',exportZen:'Export to ZEN…',zoneName:'Name of the zone:',zoneDef:'Zone {0}',zones:'Zones',zoneHint:'Drag a rectangle to mark a zone.',
+  zoneLabel:'Zone name',zoneColor:'Colour',zenDone:'Saved “{0}” in the project folder ({1} images moved, {2} zones/images added). Open it in ZEN.',
+  zenDl:'Downloaded “{0}”{1}. Put the .a5proj next to the original project and the PNG files into its “{2}” folder, then open it in ZEN.',zenPng:' and {0} PNG file(s)',
+  zenNoProj:'Open a project first.',zenSkip:'Not exported (format not supported for ZEN): {0}',zenAsk:'Write “{0}” into the project folder? The original project is not changed.',
+  noFsa:'This browser blocked the file picker; using the standard one. Click “Open project…” again if nothing opens.',
+open:'Open project…',dropTitle:'Open a ZEN Connect / Atlas project (.a5proj)',
+  dropHint:'Click “Open project…” and choose the .a5proj file. You can also drop the project folder here, or drop single images (CZI, TIF, JPG, PNG, MRC) to import them.',
+  grantMsg:'Project opened. Allow access to its folder to load the images.',
+  grantBtn:'Allow access to images…',grantAgain:'Allow access',wrongDir:'This folder does not contain {0}. Choose the folder that contains the .a5proj file.',st_locked:'waiting for folder access',
+tAnc:'⚓ Anchors',align:'Anchor transform',ancApplyS:'✓ Apply',
+  ancHelp0:'No anchors: drag a selected image to move the whole selection. Click to place an anchor (max 3). Right-click an anchor to remove it.',
+  ancHelp1:'1 anchor: drag to rotate AND scale the selection around the anchor at the same time (move away from it = bigger, towards it = smaller; hold Shift to rotate only). Drag the anchor itself to move everything.',
+  ancHelp2:'2 anchors: drag to stretch/shear the selection while both anchors stay fixed. Drag one anchor to rotate and scale around the other.',
+  ancHelp3:'3 anchors: drag one anchor; the other two stay fixed (full affine transform).',
+  ancSel:'Images to transform',anchors:'Anchors',ancClear:'Clear anchors',ancApply:'✓ Apply transform',ancUndo:'↶ Undo',ancCancel:'Cancel',
+  ancPending:'Not applied yet: {0} step(s). Apply to confirm, Undo to step back.',ancNone:'No pending changes.',ancApplied:'Transform applied to {0} images.',
+  ancMax:'Maximum 3 anchors.',ancLocked:'With 3 anchors, drag one of the anchors.',ancNoSel:'First select the images to transform (list or Navigate tool).',ancTool:'Anchor tool',
+help:'<h2>CorrView – quick guide</h2><ul><li><b>Open project…</b>: choose the <code>.a5proj</code> file, then click “Allow access to images…” and confirm the folder that opens (the project’s own folder). The browser remembers it for next time. Images are placed using the project coordinates.</li><li><b>Navigation</b>: wheel = zoom, drag = pan, click = select the image under the cursor (<kbd>Ctrl</kbd>/<kbd>Shift</kbd> for multiple). Double-click in the list = center the image.</li><li><b>Channels & histogram</b>: in the “Display” panel switch channels on/off, change colour, drag the min/max lines on the histogram, set gamma and opacity. “Transparent black” makes dark areas transparent (useful to overlay fluorescence on EM).</li><li><b>Z-stack</b>: maximum intensity projection by default; untick it to pick a plane.</li><li><b>Move/rotate</b>: “✥ Move” and “⟳ Rotate” tools, or numeric values in the “Transform” panel. Arrow keys = fine nudge. Everything applies to all selected images.</li><li><b>Anchors</b>: select the images to transform and enable “⚓ Anchors”. Click to place up to 3 anchors, then drag: 0 anchors = move, 1 = rotate/scale around it, 2 = stretch/shear with both fixed, 3 = drag an anchor with the other two fixed. “✓ Apply” confirms, “↶” / Ctrl+Z steps back.</li><li><b>Stacking order</b>: images higher in the list are drawn on top. Drag an image (or several selected ones) in the list to move it up or down, also into another group.</li><li><b>Import images…</b> or drop files on the view: CZI, TIF, JPG, PNG, MRC.</li><li><b>Save session</b>: stores positions and settings in a <code>.json</code> file (the original project is never modified). “Load session” re-applies it after opening the project.</li><li><b>Max resolution</b>: limits the pixels loaded per image to save memory; “Load full resolution” for the selected image.</li></ul><p class="muted">Shortcuts: <kbd>Ctrl+Z</kbd> undo, <kbd>Ctrl+Y</kbd> redo, <kbd>F</kbd> fit view, <kbd>Del</kbd> removes imported images, <kbd>Esc</kbd> clears selection/points.</p><p class="muted">Formats: uncompressed CZI (incl. mosaics and Z-stacks), TIFF 8/16/32-bit (uncompressed, LZW, Deflate), MRC, standard images. Data never leaves the computer.</p><p class="muted"><b>About.</b> CorrView 1.0 (December 2026) is independent software. It is not affiliated with, endorsed by or supported by Carl Zeiss Microscopy or Fibics. ZEISS, ZEN, CZI and Atlas are trademarks of their respective owners; CorrView only reads these files for compatibility. All images are processed locally in your browser: nothing is uploaded anywhere.</p>',import:'Import images…',saveS:'Save session',loadS:'Load session',export:'Export PNG',
+  tPan:'✋ Navigate',tMove:'✥ Move',tRot:'⟳ Rotate',tPts:'⌖ Points',undo:'Undo (Ctrl+Z)',redo:'Redo (Ctrl+Y)',fit:'Fit view',
+  maxres:'Max resolution',outlines:'Outlines',invY:'Invert Y',layers:'Images',allOn:'All',allOff:'None',
+  display:'Display',transform:'Transform',noSel:'Select an image in the list or by clicking on it.',
+  opacity:'Opacity',blackT:'Transparent black',zmip:'Max projection (MIP)',zplane:'Z plane',channels:'Channels',auto:'Auto',full:'Min/Max',gamma:'Gamma',
+  autoAll:'Auto all channels',copyDisp:'Copy settings to selected',fullres:'Load full resolution',file:'File',size:'Size',pxs:'Pixel',
+  status:'Status',st_idle:'waiting',st_loading:'loading…',st_ready:'ready',st_missing:'file not found',st_error:'error',st_empty:'file has no image data',
+  multiSel:'{0} images selected',center:'Center (µm)',rot:'Rotation (°)',scale:'Scale',pxsize:'Pixel (µm/px)',apply:'Apply',
+  flipH:'Flip ↔',flipV:'Flip ↕',resetPos:'Reset to project position',stagePos:'Acquisition coordinates',stageTip:'Position recorded by the microscope at acquisition, without the alignments applied in the project',order:'Order',top:'To top',bottom:'To bottom',remove:'Remove',
+  alHelp:'1) Select the images to move (one or more). 2) Enable “⌖ Points”. 3) Click a feature on the image to move (orange), then the same feature on the reference image (cyan). Repeat for 3 pairs. 4) “Apply”: the same transform is applied to all selected images.',
+  alMode:'Type',alAff:'Affine (≥3 points)',alSim:'Rigid + scale (≥2)',alTr:'Translation only (≥1)',alStart:'Enable point mode',alClear:'Clear points',alUndoPt:'Remove last',alApply:'Apply to selected',
+  alNeed:'At least {0} complete pairs are needed.',alNoSel:'First select the images to move.',alDone:'Transform applied to {0} images.',rms:'Residual error (RMS)',moving:'To move',pairs:'Point pairs',
+  src:'image to move',dst:'reference',noProj:'No .a5proj file found in this folder.',dataDir:'You chose the “_data” folder: choose the folder that contains it (where the .a5proj file is).',reading:'Reading folder… ({0} files)',retry:'The folder picker is not available here: click “Open project folder…” again.',openErr:'Error opening the project: {0}',importAll:'No project found. Import the {0} images found as layers?',
+  chooseProj:'Several projects found. Number of the project to open:',imported:'Imported',loaded:'Project loaded: {0} images ({1} missing files).',
+  saved:'Session saved.',sesLoaded:'Session loaded.',sesBad:'Invalid session file.',unsupComp:'Unsupported CZI compression ({0}). Save the file uncompressed in ZEN.',
+  unsupTif:'Unsupported TIFF: {0}',noWebgl:'This browser does not support WebGL2. Use an up-to-date Chrome, Edge or Firefox.',loadingN:'Loading: {0} queued',
+  needFolder:'Project files need the whole folder: use “Open project…”.',hiddenTip:'Double-click an image in the list to center it.',
+  ofProject:'of the project',zoomTo:'Center',dataRange:'Data',moveHint:'Drag to move the selected images (arrow keys: fine nudge).',rotHint:'Drag around the selection center to rotate (Shift: 15° steps).'}
+};
+let LANG='en';
+try{LANG=localStorage.getItem('cv_lang')||'en';}catch(e){}
+if(!I18N[LANG])LANG='en';
+function t(k,...a){let s=(I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||I18N.it[k]||k;a.forEach((v,i)=>{s=s.split('{'+i+'}').join(v)});return s;}
+function applyI18n(){document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll('[data-tt]').forEach(e=>e.title=t(e.dataset.tt));document.getElementById('sLang').value=LANG;document.getElementById('helpBox').innerHTML=t('help');}
+
+// ==PARSERS== (no DOM needed except DOMParser for XML metadata) ------------
+const u64=(dv,o)=>dv.getUint32(o,true)+dv.getUint32(o+4,true)*4294967296;
+async function rd(file,pos,len){return new DataView(await file.slice(pos,pos+len).arrayBuffer());}
+function ascii(dv,o,n){let s='';for(let i=0;i<n;i++){const c=dv.getUint8(o+i);if(!c)break;s+=String.fromCharCode(c);}return s;}
+function parseColor(s){ // '#AARRGGBB' or '#RRGGBB'
+  if(!s)return null;s=s.trim().replace('#','');if(s.length===8)s=s.slice(2);if(s.length!==6)return null;
+  const v=parseInt(s,16);return[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255];}
+const DEFCOL=[[1,1,1]];
+const PALETTE=[[0,1,0],[1,0,1],[0,1,1],[1,0,0],[1,1,0],[0.3,0.5,1],[1,0.5,0],[1,1,1]];
+
+// --- downsampling accumulator: average of f×f blocks
+function makePlane(w,h){return{w,h,sum:new Float32Array(w*h),cnt:new Uint16Array(w*h)};}
+function addTile(pl,src,sw,sh,stride,off,ox,oy,f){
+  const W=pl.w,H=pl.h,sum=pl.sum,cnt=pl.cnt;
+  if(f===1){
+    for(let y=0;y<sh;y++){const Y=oy+y;if(Y<0||Y>=H)continue;const rb=Y*W,sb=y*sw;
+      for(let x=0;x<sw;x++){const X=ox+x;if(X<0||X>=W)continue;const i=rb+X;sum[i]=src[(sb+x)*stride+off];cnt[i]=1;}}
+    return;}
+  for(let y=0;y<sh;y++){const Y=Math.floor((oy+y)/f);if(Y<0||Y>=H)continue;const rb=Y*W,sb=y*sw;
+    for(let x=0;x<sw;x++){const X=Math.floor((ox+x)/f);if(X<0||X>=W)continue;const i=rb+X;sum[i]+=src[(sb+x)*stride+off];cnt[i]++;}}
+}
+function finishPlane(pl){const n=pl.w*pl.h,o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=pl.cnt[i]?pl.sum[i]/pl.cnt[i]:0;return o;}
+function toU16(fa,isFloat){ // Float32 plane(s) -> Uint16Array (+info)
+  if(!isFloat){const o=new Uint16Array(fa.length);for(let i=0;i<fa.length;i++){const v=fa[i];o[i]=v<0?0:v>65535?65535:Math.round(v);}return o;}
+  let mn=Infinity,mx=-Infinity;for(const v of fa){if(isFinite(v)){if(v<mn)mn=v;if(v>mx)mx=v;}}
+  const s=mx>mn?65535/(mx-mn):1,o=new Uint16Array(fa.length);for(let i=0;i<fa.length;i++){const v=fa[i];o[i]=isFinite(v)?Math.round((v-mn)*s):0;}return o;}
+
+// ---------- CZI
+async function cziOpen(file){
+  const h=await rd(file,0,544);
+  if(!ascii(h,0,16).startsWith('ZISRAWFILE'))throw new Error('not a CZI file');
+  const dirPos=u64(h,32+52),metaPos=u64(h,32+60);
+  const ents=[];
+  if(dirPos>0){
+    const sh=await rd(file,dirPos,32);const used=u64(sh,24)||u64(sh,16);
+    const d=await rd(file,dirPos+32,used);const n=d.getInt32(0,true);let o=128;
+    for(let i=0;i<n&&o+32<=d.byteLength;i++){
+      const ptype=d.getInt32(o+2,true),fpos=u64(d,o+6),comp=d.getInt32(o+18,true),pyr=d.getUint8(o+22),dc=d.getInt32(o+28,true);
+      const dims={};let q=o+32;
+      for(let j=0;j<dc;j++){dims[ascii(d,q,4)]={start:d.getInt32(q+4,true),size:d.getInt32(q+8,true),stored:d.getInt32(q+16,true)};q+=20;}
+      ents.push({ptype,fpos,comp,pyr,dims,dc});o=q;}
+  }
+  let xml='';
+  if(metaPos>0){const mh=await rd(file,metaPos+32,8);const xs=mh.getInt32(0,true);if(xs>0)xml=await file.slice(metaPos+32+256,metaPos+32+256+xs).text();}
+  const meta=cziMeta(xml);
+  // level-0 subblocks (no pyramid levels)
+  const l0=ents.filter(e=>e.pyr===0&&e.dims.X&&e.dims.Y&&e.dims.X.stored===e.dims.X.size&&e.dims.Y.stored===e.dims.Y.size);
+  const info={kind:'czi',ents:l0,meta,W:0,H:0,x0:0,y0:0,chans:[],zs:[],ptype:1,comp:0};
+  if(!l0.length)return info;
+  // fix "other" dims to their minimum (T, H, B, R, I, V …); keep C, Z, M, S
+  const keep=new Set(['X','Y','C','Z','M','S']);const mins={};
+  for(const e of l0)for(const k in e.dims)if(!keep.has(k)){const v=e.dims[k].start;if(!(k in mins)||v<mins[k])mins[k]=v;}
+  const sel=l0.filter(e=>{for(const k in mins){if(e.dims[k]&&e.dims[k].start!==mins[k])return false;}return true;});
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const e of sel){const X=e.dims.X,Y=e.dims.Y;x0=Math.min(x0,X.start);y0=Math.min(y0,Y.start);x1=Math.max(x1,X.start+X.size);y1=Math.max(y1,Y.start+Y.size);
+    e.C=e.dims.C?e.dims.C.start:0;e.Z=e.dims.Z?e.dims.Z.start:0;}
+  const cs=[...new Set(sel.map(e=>e.C))].sort((a,b)=>a-b);
+  const zs=[...new Set(sel.map(e=>e.Z))].sort((a,b)=>a-b);
+  const ptype=sel[0].ptype,comp=Math.max(...sel.map(e=>e.comp));
+  const rgb=ptype===3||ptype===4||ptype===8||ptype===9;
+  const chans=[];
+  cs.forEach((c,ci)=>{
+    if(rgb){[2,1,0].forEach((s,k)=>chans.push({c,sample:s,name:(meta.names[ci]||'C'+(ci+1))+' '+'RGB'[k],color:[[1,0,0],[0,1,0],[0,0,1]][k]}));}
+    else chans.push({c,sample:0,name:meta.names[ci]||('C'+(ci+1)),color:meta.colors[ci]||(cs.length===1?[1,1,1]:PALETTE[ci%PALETTE.length])});
+  });
+  Object.assign(info,{ents:sel,W:x1-x0,H:y1-y0,x0,y0,chans,zs,ptype,comp,rgb});
+  return info;
+}
+function cziMeta(xml){
+  const r={names:[],colors:[],px:0};
+  if(!xml||typeof DOMParser==='undefined')return r;
+  try{
+    const doc=new DOMParser().parseFromString(xml,'application/xml');
+    const q=s=>Array.from(doc.querySelectorAll(s));
+    q('Information > Image > Dimensions > Channels > Channel').forEach((c,i)=>{r.names[i]=c.getAttribute('Name')||'';});
+    q('DisplaySetting > Channels > Channel').forEach((c,i)=>{if(!r.names[i])r.names[i]=c.getAttribute('Name')||'';
+      const col=c.querySelector('Color');if(col)r.colors[i]=parseColor(col.textContent);});
+    for(const d of q('Scaling > Items > Distance'))if(d.getAttribute('Id')==='X'){const v=parseFloat(d.querySelector('Value')?.textContent);if(v>0)r.px=v*1e6;}
+  }catch(e){}
+  return r;
+}
+function sampleView(buf,ptype){ // typed array + stride for one subblock
+  switch(ptype){
+    case 0:return{a:new Uint8Array(buf),n:1};
+    case 1:return{a:new Uint16Array(buf,0,buf.byteLength>>1),n:1};
+    case 2:return{a:new Float32Array(buf,0,buf.byteLength>>2),n:1,fl:true};
+    case 12:return{a:new Int32Array(buf,0,buf.byteLength>>2),n:1};
+    case 3:return{a:new Uint8Array(buf),n:3};
+    case 4:return{a:new Uint16Array(buf,0,buf.byteLength>>1),n:3};
+    case 8:return{a:new Uint8Array(buf),n:4};
+    case 9:return{a:new Uint16Array(buf,0,buf.byteLength>>1),n:4};
+    default:throw new Error('CZI pixel type '+ptype+' not supported');}
+}
+async function cziReadTile(file,e){
+  const hd=await rd(file,e.fpos+32,16);const ms=hd.getInt32(0,true),ds=u64(hd,8);
+  const off=e.fpos+32+Math.max(256,48+20*e.dc)+ms;return file.slice(off,off+ds).arrayBuffer();}
+async function cziPixels(file,info,cap,z,onProg){
+  if(info.comp)throw new Error(t('unsupComp',info.comp));
+  const f=Math.max(1,Math.ceil(Math.max(info.W,info.H)/cap));
+  const w=Math.ceil(info.W/f),h=Math.ceil(info.H/f);
+  const out=info.chans.map(()=>null);
+  const zlist=z<0?info.zs:[z];
+  const isFloat=info.ptype===2;
+  // read each subblock once; distribute to channels
+  for(const zz of zlist){
+    const planes=info.chans.map(()=>makePlane(w,h));
+    const ents=info.ents.filter(e=>e.Z===zz);
+    for(const e of ents){
+      const buf=await cziReadTile(file,e);const sv=sampleView(buf,e.ptype);
+      const sw=e.dims.X.stored,sh=e.dims.Y.stored,ox=e.dims.X.start-info.x0,oy=e.dims.Y.start-info.y0;
+      info.chans.forEach((ch,k)=>{if(ch.c!==e.C)return;
+        if(f===1)addTile(planes[k],sv.a,sw,sh,sv.n,ch.sample,ox,oy,1);
+        else{ // tile origin not multiple of f: shift accumulation using global coordinates
+          addTileG(planes[k],sv.a,sw,sh,sv.n,ch.sample,ox,oy,f);}
+      });
+      if(onProg)onProg();
+    }
+    planes.forEach((pl,k)=>{const p=finishPlane(pl);if(!out[k])out[k]=p;else{const o=out[k];for(let i=0;i<o.length;i++)if(p[i]>o[i])o[i]=p[i];}});
+  }
+  return{w,h,f,chans:out.map(p=>toU16(p,isFloat))};
+}
+function addTileG(pl,src,sw,sh,stride,off,ox,oy,f){ // ox,oy in full-res px; f>1
+  const W=pl.w,H=pl.h,sum=pl.sum,cnt=pl.cnt;
+  for(let y=0;y<sh;y++){const Y=Math.floor((oy+y)/f);if(Y<0||Y>=H)continue;const rb=Y*W,sb=y*sw;
+    let X=Math.floor(ox/f),nx=(X+1)*f-ox; // next block boundary in tile coords
+    for(let x=0;x<sw;x++){if(x>=nx){X++;nx+=f;}if(X<0||X>=W)continue;const i=rb+X;sum[i]+=src[(sb+x)*stride+off];cnt[i]++;}}
+}
+
+// ---------- TIFF
+const TSZ={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8,16:8};
+async function tifOpen(file){
+  const h=await rd(file,0,16);const bo=ascii(h,0,2);
+  if(bo!=='II'&&bo!=='MM')throw new Error(t('unsupTif','header'));
+  const le=bo==='II';const magic=h.getUint16(2,le);if(magic!==42)throw new Error(t('unsupTif',magic===43?'BigTIFF':'magic '+magic));
+  const ifd=h.getUint32(4,le);const nb=await rd(file,ifd,2);const n=nb.getUint16(0,le);
+  const d=await rd(file,ifd+2,n*12);const tags={};
+  for(let i=0;i<n;i++){const o=i*12,tag=d.getUint16(o,le),type=d.getUint16(o+2,le),cnt=d.getUint32(o+4,le),sz=(TSZ[type]||1)*cnt;
+    let vd,vo;if(sz<=4){vd=d;vo=o+8;}else{vd=await rd(file,d.getUint32(o+8,le),sz);vo=0;}
+    const vals=[];
+    if(type===2){tags[tag]=ascii(vd,vo,cnt);continue;}
+    for(let k=0;k<Math.min(cnt,1e7);k++){
+      switch(type){case 1:case 6:case 7:vals.push(vd.getUint8(vo+k));break;case 3:case 8:vals.push(vd.getUint16(vo+2*k,le));break;
+        case 4:case 9:vals.push(vd.getUint32(vo+4*k,le));break;case 5:case 10:vals.push(vd.getUint32(vo+8*k,le)/vd.getUint32(vo+8*k+4,le));break;
+        case 11:vals.push(vd.getFloat32(vo+4*k,le));break;case 12:vals.push(vd.getFloat64(vo+8*k,le));break;default:vals.push(0);}}
+    tags[tag]=vals;}
+  const g=(k,def)=>tags[k]?tags[k][0]:def;
+  const W=g(256),H=g(257),spp=g(277,1),bps=(tags[258]||[1])[0],comp=g(259,1),planar=g(284,1),fmt=g(339,1),pred=g(317,1),photo=g(262,1);
+  let px=0;const desc=tags[270]||'';
+  if(tags[282]){const unit=g(296,2),res=g(282);if(res>0){if(unit===3)px=1e4/res;else if(unit===1&&/unit=(micron|um|µm)/i.test(desc))px=1/res;}}
+  if(/ImageJ/.test(desc)&&tags[282]&&/unit=(micron|um|\\u00B5m|µm)/i.test(desc))px=1/g(282);
+  if(![1,5,8,32946,32773].includes(comp))throw new Error(t('unsupTif','compression '+comp));
+  if(![8,16,32].includes(bps))throw new Error(t('unsupTif',bps+' bit'));
+  const tiled=!!tags[322];
+  const info={kind:'tif',le,W,H,spp,bps,comp,planar,fmt,pred,photo,px,tiled,
+    tw:tiled?g(322):W,th:tiled?g(323):g(278,H),offs:tags[tiled?324:273],cnts:tags[tiled?325:279],chans:[]};
+  const rgb=spp>=3&&photo===2;const nch=rgb?3:Math.min(spp,4);
+  for(let i=0;i<nch;i++)info.chans.push({sample:i,name:rgb?'RGB'[i]:(nch>1?'C'+(i+1):'Gray'),color:rgb?[[1,0,0],[0,1,0],[0,0,1]][i]:(nch>1?PALETTE[i]:[1,1,1])});
+  return info;
+}
+async function inflate(u8){const ds=new DecompressionStream('deflate');return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer());}
+function lzwDecode(src){
+  let dict=new Array(4096),dl=258;for(let i=0;i<256;i++)dict[i]=[i];
+  let out=new Uint8Array(Math.max(1024,src.length*3)),op=0,bp=0,cl=9,prev=null;const total=src.length*8;
+  const grow=n=>{if(op+n>out.length){const o=new Uint8Array(Math.max(out.length*2,op+n));o.set(out);out=o;}};
+  while(bp+cl<=total){
+    let code=0;for(let i=0;i<cl;i++){const b=bp+i;code=(code<<1)|((src[b>>3]>>(7-(b&7)))&1);}bp+=cl;
+    if(code===256){dl=258;cl=9;prev=null;continue;}if(code===257)break;
+    let ent;if(code<dl)ent=dict[code];else if(prev)ent=prev.concat([prev[0]]);else break;
+    grow(ent.length);for(let i=0;i<ent.length;i++)out[op++]=ent[i];
+    if(prev&&dl<4096)dict[dl++]=prev.concat([ent[0]]);prev=ent;
+    if(dl>=(1<<cl)-1&&cl<12)cl++;}
+  return out.subarray(0,op);}
+function packbits(src,n){const o=new Uint8Array(n);let i=0,p=0;while(i<src.length&&p<n){const c=(src[i++]<<24)>>24;if(c>=0){for(let k=0;k<=c&&p<n;k++)o[p++]=src[i++];}else if(c!==-128){const v=src[i++];for(let k=0;k<=-c&&p<n;k++)o[p++]=v;}}return o;}
+async function tifPixels(file,info,cap){
+  const f=Math.max(1,Math.ceil(Math.max(info.W,info.H)/cap));const w=Math.ceil(info.W/f),h=Math.ceil(info.H/f);
+  const planes=info.chans.map(()=>makePlane(w,h));const bpsB=info.bps/8;
+  const chunky=info.planar!==2;const sppIn=chunky?info.spp:1;
+  const across=Math.ceil(info.W/info.tw),down=Math.ceil(info.H/info.th);const perPlane=across*down;
+  for(let s=0;s<info.offs.length;s++){
+    const sampleIdx=chunky?-1:Math.floor(s/perPlane);const blk=chunky?s:s%perPlane;
+    if(!chunky&&sampleIdx>=info.chans.length)continue;
+    const bx=(blk%across)*info.tw,by=Math.floor(blk/across)*info.th;
+    const bw=info.tiled?info.tw:info.W,bh=info.tiled?info.th:Math.min(info.th,info.H-by);
+    let raw=new Uint8Array(await file.slice(info.offs[s],info.offs[s]+info.cnts[s]).arrayBuffer());
+    const need=bw*bh*sppIn*bpsB;
+    if(info.comp===5)raw=lzwDecode(raw);else if(info.comp===8||info.comp===32946)raw=await inflate(raw);else if(info.comp===32773)raw=packbits(raw,need);
+    let arr;const nEl=Math.min(bw*bh*sppIn,Math.floor(raw.length/bpsB));
+    const dv=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
+    if(info.bps===8)arr=raw;
+    else if(info.bps===16){arr=new Uint16Array(nEl);for(let i=0;i<nEl;i++)arr[i]=dv.getUint16(2*i,info.le);}
+    else{arr=new Float32Array(nEl);for(let i=0;i<nEl;i++)arr[i]=info.fmt===3?dv.getFloat32(4*i,info.le):dv.getUint32(4*i,info.le);}
+    if(info.bps===16&&info.fmt===2){for(let i=0;i<nEl;i++)arr[i]=(arr[i]+32768)&65535;}
+    if(info.pred===2&&info.bps<=16){for(let y=0;y<bh;y++){const rb=y*bw*sppIn;for(let x=sppIn;x<bw*sppIn;x++)arr[rb+x]=(arr[rb+x]+arr[rb+x-sppIn])&(info.bps===8?255:65535);}}
+    const rows=Math.min(bh,Math.floor(nEl/(bw*sppIn)));
+    info.chans.forEach((ch,k)=>{if(!chunky&&k!==sampleIdx)return;
+      (f===1?addTile:addTileG)(planes[k],arr,bw,rows,sppIn,chunky?ch.sample:0,bx,by,f);});
+  }
+  const isF=info.bps===32;
+  return{w,h,f,chans:planes.map(pl=>toU16(finishPlane(pl),isF))};
+}
+
+// ---------- MRC
+async function mrcOpen(file){
+  const h=await rd(file,0,1024);const nx=h.getInt32(0,true),ny=h.getInt32(4,true),nz=h.getInt32(8,true),mode=h.getInt32(12,true),next=h.getInt32(92,true);
+  const mx=h.getInt32(28,true),xlen=h.getFloat32(40,true);
+  if(![0,1,2,6].includes(mode))throw new Error('MRC mode '+mode+' not supported');
+  return{kind:'mrc',W:nx,H:ny,nz,mode,off:1024+Math.max(0,next),px:(mx>0&&xlen>0)?xlen/mx*1e-4:0,zs:[...Array(nz).keys()],chans:[{sample:0,name:'Gray',color:[1,1,1]}]};
+}
+async function mrcPixels(file,info,cap,z){
+  const f=Math.max(1,Math.ceil(Math.max(info.W,info.H)/cap));const w=Math.ceil(info.W/f),h=Math.ceil(info.H/f);
+  const bpp={0:1,1:2,2:4,6:2}[info.mode];const plane=info.W*info.H*bpp;let res=null;
+  for(const zz of(z<0?info.zs:[z])){
+    const buf=await file.slice(info.off+zz*plane,info.off+(zz+1)*plane).arrayBuffer();
+    let a;if(info.mode===0){const s=new Int8Array(buf);a=new Float32Array(s.length);for(let i=0;i<s.length;i++)a[i]=s[i]+128;}
+    else if(info.mode===1){const s=new Int16Array(buf);a=new Float32Array(s.length);for(let i=0;i<s.length;i++)a[i]=s[i]+32768;}
+    else if(info.mode===2)a=new Float32Array(buf);else a=new Uint16Array(buf);
+    // MRC rows are stored bottom-up: flip
+    const pl=makePlane(w,h);const W=info.W,H=info.H;
+    for(let y=0;y<H;y++){const Y=Math.floor((H-1-y)/f);const rb=Y*w,sb=y*W;for(let x=0;x<W;x++){const i=rb+Math.floor(x/f);pl.sum[i]+=a[sb+x];pl.cnt[i]++;}}
+    const p=finishPlane(pl);if(!res)res=p;else for(let i=0;i<p.length;i++)if(p[i]>res[i])res[i]=p[i];}
+  return{w,h,f,chans:[toU16(res,info.mode===2)]};
+}
+// ==END PARSERS== -------------------------------------------------------
+
+// ---------- standard images (browser decoder)
+async function rasterOpen(file){
+  const bm=await createImageBitmap(file);const info={kind:'raster',W:bm.width,H:bm.height,chans:[]};bm.close&&bm.close();return info;}
+async function rasterPixels(file,info,cap){
+  const f=Math.max(1,Math.ceil(Math.max(info.W,info.H)/cap));const w=Math.ceil(info.W/f),h=Math.ceil(info.H/f);
+  const bm=await createImageBitmap(file);const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const cx=cv.getContext('2d',{willReadFrequently:true});cx.imageSmoothingQuality='high';cx.drawImage(bm,0,0,w,h);bm.close&&bm.close();
+  const d=cx.getImageData(0,0,w,h).data;let gray=true;
+  for(let i=0;i<d.length;i+=4*7){if(d[i]!==d[i+1]||d[i+1]!==d[i+2]){gray=false;break;}}
+  const n=w*h;
+  if(gray){const a=new Uint16Array(n);for(let i=0;i<n;i++)a[i]=d[4*i];
+    if(!info.chans.length)info.chans=[{sample:0,name:'Gray',color:[1,1,1]}];return{w,h,f,chans:[a]};}
+  const r=new Uint16Array(n),g=new Uint16Array(n),b=new Uint16Array(n);
+  for(let i=0;i<n;i++){r[i]=d[4*i];g[i]=d[4*i+1];b[i]=d[4*i+2];}
+  if(info.chans.length!==3)info.chans=[{sample:0,name:'R',color:[1,0,0]},{sample:1,name:'G',color:[0,1,0]},{sample:2,name:'B',color:[0,0,1]}];
+  return{w,h,f,chans:[r,g,b],eight:true};
+}
+
+// ---------------------------------------------------------------- affine helpers
+// M=[a,b,c,d,e,f]: x=a*u'+c*v'+e, y=b*u'+d*v'+f with u'=u-0.5, v'=v-0.5 (u=col/W, v=row/H)
+const ID=[1,0,0,1,0,0];
+function comp(P,C){return[P[0]*C[0]+P[2]*C[1],P[1]*C[0]+P[3]*C[1],P[0]*C[2]+P[2]*C[3],P[1]*C[2]+P[3]*C[3],P[0]*C[4]+P[2]*C[5]+P[4],P[1]*C[4]+P[3]*C[5]+P[5]];}
+function apply(M,x,y){return[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];}
+function inv(M){const det=M[0]*M[3]-M[1]*M[2];if(!det)return null;const a=M[3]/det,b=-M[1]/det,c=-M[2]/det,d=M[0]/det;return[a,b,c,d,-(a*M[4]+c*M[5]),-(b*M[4]+d*M[5])];}
+const Tr=(dx,dy)=>[1,0,0,1,dx,dy];
+function Rot(th,px,py){const c=Math.cos(th),s=Math.sin(th);return[c,s,-s,c,px-c*px+s*py,py-s*px-c*py];}
+function Scl(k,px,py){return[k,0,0,k,px*(1-k),py*(1-k)];}
+function corners(M){return[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(p=>apply(M,p[0],p[1]));}
+function solve3(A,b){ // gaussian elimination 3x3
+  const m=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<3;i++){let p=i;for(let r=i+1;r<3;r++)if(Math.abs(m[r][i])>Math.abs(m[p][i]))p=r;[m[i],m[p]]=[m[p],m[i]];
+    if(Math.abs(m[i][i])<1e-12)return null;for(let r=0;r<3;r++)if(r!==i){const k=m[r][i]/m[i][i];for(let c=i;c<4;c++)m[r][c]-=k*m[i][c];}}
+  return[m[0][3]/m[0][0],m[1][3]/m[1][1],m[2][3]/m[2][2]];}
+function fitTransform(src,dst,mode){
+  const n=src.length;if(!n)return null;
+  const mx=src.reduce((s,p)=>s+p[0],0)/n,my=src.reduce((s,p)=>s+p[1],0)/n,MX=dst.reduce((s,p)=>s+p[0],0)/n,MY=dst.reduce((s,p)=>s+p[1],0)/n;
+  if(mode==='tr'||n===1)return[1,0,0,1,MX-mx,MY-my];
+  if(mode==='sim'||n===2){let num1=0,num2=0,den=0;
+    for(let i=0;i<n;i++){const x=src[i][0]-mx,y=src[i][1]-my,X=dst[i][0]-MX,Y=dst[i][1]-MY;num1+=x*X+y*Y;num2+=x*Y-y*X;den+=x*x+y*y;}
+    if(!den)return null;const p=num1/den,q=num2/den;return[p,q,-q,p,MX-(p*mx-q*my),MY-(q*mx+p*my)];}
+  // affine (centered for numerical stability)
+  const A=[[0,0,0],[0,0,0],[0,0,0]],bx=[0,0,0],by=[0,0,0];
+  for(let i=0;i<n;i++){const r=[src[i][0]-mx,src[i][1]-my,1];const X=dst[i][0]-MX,Y=dst[i][1]-MY;
+    for(let j=0;j<3;j++){for(let k=0;k<3;k++)A[j][k]+=r[j]*r[k];bx[j]+=r[j]*X;by[j]+=r[j]*Y;}}
+  const sx=solve3(A,bx),sy=solve3(A,by);if(!sx||!sy)return null;
+  const G=[sx[0],sy[0],sx[1],sy[1],sx[2],sy[2]]; // in centered coords
+  return comp(Tr(MX,MY),comp(G,Tr(-mx,-my)));
+}
+
+// ---------------------------------------------------------------- state
+const S={items:[],groups:[],sel:new Set(),anchor:null,view:{cx:0,cy:0,z:1},tool:'pan',invY:false,cap:2048,outlines:false,
+  proj:'',fileMap:new Map(),undo:[],redo:[],anc:[],ancBase:null,ancSteps:[],nid:1,loaded:false};
+const byId=id=>S.items.find(i=>i.id===id);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(msg,ms=2600){const e=$('toast');e.textContent=msg;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),ms);}
+function kindOf(name){const x=name.toLowerCase().split('.').pop();if(x==='czi')return'czi';if(x==='tif'||x==='tiff')return'tif';if(x==='mrc'||x==='st'||x==='map')return'mrc';
+  if(['png','jpg','jpeg','bmp','gif','webp'].includes(x))return'raster';return null;}
+function newItem(o){const it=Object.assign({id:S.nid++,name:'',group:'',file:null,fname:'',M:ID.slice(),M0:null,visible:true,alpha:1,blackT:false,
+  status:'idle',err:'',info:null,z:-1,ch:[],tex:null,tw:0,th:0,f:1,capOverride:0,imported:false},o);if(!it.M0)it.M0=it.M.slice();return it;}
+function groupOf(name,top){let g=S.groups.find(g=>g.name===name);if(!g){g={name,items:[],open:true};top?S.groups.unshift(g):S.groups.push(g);}return g;}
+
+// ---------------------------------------------------------------- project parsing
+function b64bytes(s){ // plain base64 decoder (FrameServerData in the project file)
+  const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',L=new Int16Array(128).fill(-1);for(let i=0;i<64;i++)L[A.charCodeAt(i)]=i;
+  const out=[];let buf=0,bits=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);const v=c<128?L[c]:-1;if(v<0)continue;buf=(buf<<6)|v;bits+=6;if(bits>=8){bits-=8;out.push((buf>>bits)&255);}}
+  return new Uint8Array(out);}
+function readPT(el){const pt=el.querySelector(':scope > ParentTransform');if(!pt)return null;
+  const g=k=>{const e=pt.querySelector(':scope > '+k);return e?parseFloat(e.textContent):0;};
+  const M=[g('M11'),g('M12'),g('M21'),g('M22'),g('M41'),g('M42')];
+  const clx=g('CenterLocalX'),cly=g('CenterLocalY');
+  return{M,clx,cly};}
+function parseProject(text){
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  if(doc.querySelector('parsererror'))throw new Error('XML');
+  const items=[];const GROUPTAGS=new Set(['ZenSession','DataSet','BioSemSession','LayerFolder','Mosaic','ImageSet','AtlasCarrier']);
+  const SKIP=new Set(['ParentTransform','DefaultAlignment','LinkedRegion','Channels','ChannelFunctions','RegionSet','BasicRegionSet','DualBeamRegionSet']);
+  const fsiAll=Array.from(doc.getElementsByTagName('FrameServedImage'));
+  function walk(el,P,grp,PD){
+    for(const ch of el.children){
+      const tag=ch.tagName;if(SKIP.has(tag))continue;
+      if(tag==='FrameServedImage'){
+        const pt=readPT(ch);if(!pt)continue;
+        const fn0=(ch.querySelector(':scope > FileName')?.textContent||'').split(/[\\/]/).pop();
+        // In Atlas/ZEN Connect the translation (M41,M42) is the position of the image corner (pixel 0,0):
+        // the region geometry is the unit square (0,0)-(1,1). CenterLocalX/Y is only the rotation pivot.
+        // Internally CorrView uses centred local coords, so shift by half a unit square.
+        const toC=A=>{const M=A.slice();M[4]+=0.5*(M[0]+M[2]);M[5]+=0.5*(M[1]+M[3]);return M;};
+        // ZEN stores CZI images with the Y axis pointing up: pixel rows run bottom-to-top in the
+        // project's frame, so CZI images must be mirrored on their own vertical axis (v -> 1-v).
+        const isCzi=/\.czi$/i.test(fn0);
+        const flipV=M=>isCzi?[M[0],M[1],-M[2],-M[3],M[4],M[5]]:M;
+        const M=flipV(comp(P,toC(pt.M)));
+        // acquisition (stage) position, before any alignment: DefaultAlignment chain
+        let Mst=null;const da=ch.querySelector(':scope > DefaultAlignment');const dpt=da&&readPT(da);
+        const W0=parseFloat(ch.querySelector(':scope > Width')?.textContent),H0=parseFloat(ch.querySelector(':scope > Height')?.textContent);
+        if(dpt&&!(Math.abs(dpt.M[0]-W0)<1e-6&&Math.abs(dpt.M[3]-H0)<1e-6))Mst=flipV(comp(PD,toC(dpt.M)));
+        const fn=(ch.querySelector(':scope > FileName')?.textContent||'').split(/[\\/]/).pop();
+        const fsd=[];const fsdEl=ch.querySelector(':scope > FrameServerData');
+        if(fsdEl&&fsdEl.textContent.trim()){try{const u=b64bytes(fsdEl.textContent);const s=new TextDecoder('utf-8').decode(u);const a=s.indexOf('<tmp>'),b=s.indexOf('</tmp>');
+          if(a>=0&&b>a){const d2=new DOMParser().parseFromString(s.slice(a,b+6),'application/xml');
+            d2.querySelectorAll('Channels > Channel').forEach(c=>{const q=k=>c.querySelector(k)?.textContent;fsd.push({name:c.getAttribute('Name'),low:parseFloat(q('Low')),high:parseFloat(q('High')),bits:parseInt(q('BitCountRange'))||16,color:parseColor(q('Color'))});});}}catch(e){}}
+        const alpha=parseFloat(ch.querySelector(':scope > Alpha')?.textContent);
+        items.push({name:ch.querySelector(':scope > Name')?.textContent||fn,fname:fn,M,Mst,group:grp,visible:(ch.querySelector(':scope > IsVisible')?.textContent||'true')!=='false',
+          alpha:isFinite(alpha)?alpha/255:1,fsd,fsiIndex:fsiAll.indexOf(ch),isCzi});
+        continue;}
+      const pt=readPT(ch);const P2=pt?comp(P,pt.M):P;
+      const dEl=ch.querySelector(':scope > DefaultAlignment');const dp=dEl&&readPT(dEl);const PD2=dp?comp(PD,dp.M):(pt?comp(PD,pt.M):PD);
+      let g2=grp;if(GROUPTAGS.has(tag)&&tag!=='AtlasCarrier'){const nm=ch.querySelector(':scope > Name')?.textContent;if(nm)g2=(tag==='DataSet'&&grp&&grp!=='—'&&!/^Imported/i.test(nm))?grp+' / '+nm:nm;}
+      walk(ch,P2,g2,PD2);}
+  }
+  const root=doc.documentElement;const bp=root.querySelector('BioSemProject')||root;
+  walk(bp,ID.slice(),'—',ID.slice());
+  return{items,text,name:bp.querySelector(':scope > Name')?.textContent||'',dataFolder:bp.querySelector(':scope > DataFolder')?.textContent||''};
+}
+
+// ---------------------------------------------------------------- open folder / files
+async function filesFromDirHandle(dh,prefix=''){const out=[];
+  for await(const [name,h] of dh.entries()){if(h.kind==='file'){let f;try{f=await h.getFile();}catch(e){console.warn(name,e);continue;}try{Object.defineProperty(f,'relPath',{value:prefix+name});}catch(e){}out.push(f);}
+    else if(!name.startsWith('.'))out.push(...await filesFromDirHandle(h,prefix+name+'/'));}return out;}
+async function filesFromEntry(ent,prefix=''){
+  if(ent.isFile)return[await new Promise((res,rej)=>ent.file(f=>{try{Object.defineProperty(f,'relPath',{value:prefix+ent.name});}catch(e){}res(f);},rej))];
+  const rdr=ent.createReader();const all=[];let batch;
+  do{batch=await new Promise((res,rej)=>rdr.readEntries(res,rej));all.push(...batch);}while(batch.length);
+  const out=[];for(const e of all)out.push(...await filesFromEntry(e,prefix+ent.name+'/'));return out;}
+const relPath=f=>f.relPath||f.webkitRelativePath||f.name;
+async function openFolderFiles(files){
+  try{await openFolderFiles2(files);}catch(e){console.error(e);toast(t('openErr',e&&e.message||e),8000);}}
+async function openFolderFiles2(files){
+  if(!files.length){toast(t('noProj'),5000);return;}
+  toast(t('reading',files.length));
+  const projs=files.filter(f=>/\.a5proj$/i.test(f.name));
+  S.fileMap=new Map();for(const f of files){const k=f.name.toLowerCase();if(!S.fileMap.has(k))S.fileMap.set(k,[]);S.fileMap.get(k).push(f);}
+  if(!projs.length){
+    const imgs=files.filter(f=>kindOf(f.name)&&!/\/chips\//i.test(relPath(f)));
+    if(/_data$/i.test(relPath(files[0]).split('/')[0])){toast(t('dataDir'),7000);return;}
+    if(!imgs.length){toast(t('noProj'),5000);return;}
+    if(confirm(t('importAll',imgs.length)))await importFiles(imgs);return;}
+  let pf=projs[0];
+  if(projs.length>1){const list=projs.map((p,i)=>(i+1)+') '+relPath(p)).join('\n');const k=parseInt(prompt(t('chooseProj')+'\n'+list,'1'));if(!(k>=1&&k<=projs.length))return;pf=projs[k-1];}
+  buildProject(parseProject(await pf.text()),pf.name,true);
+}
+function pickFile(fname){const cand=S.fileMap.get((fname||'').toLowerCase())||[];const df=S.pr&&S.pr.dataFolder;return cand.find(f=>df&&relPath(f).includes(df))||cand[0]||null;}
+function buildProject(pr,fname,haveFiles){
+  resetAll();S.pr=pr;S.projText=pr.text;S.projFileName=fname;S.proj=pr.name||fname;document.title='CorrView – '+S.proj;
+  if(!haveFiles)S.fileMap=new Map();
+  let missing=0;
+  // display order: later sessions on top; inside a group, later items on top
+  for(const r of pr.items){
+    const file=haveFiles?pickFile(r.fname):null;
+    const it=newItem({name:r.name,fname:r.fname,group:r.group,file,M:r.M,Mst:r.Mst,visible:r.visible,alpha:r.alpha,fsd:r.fsd,fsiIndex:r.fsiIndex,isCzi:r.isCzi});
+    if(!file){it.status=haveFiles?'missing':'locked';if(haveFiles)missing++;}
+    S.items.push(it);groupOf(r.group,true).items.unshift(it.id);}
+  S.loaded=true;$('drop').style.display='none';
+  fitView(true);refreshList();refreshPanels();requestRender();pump();
+  if(haveFiles){showGrant(false);toast(t('loaded',pr.items.length,missing),4000);}
+}
+function attachFiles(files){
+  S.fileMap=new Map();for(const f of files){const k=f.name.toLowerCase();if(!S.fileMap.has(k))S.fileMap.set(k,[]);S.fileMap.get(k).push(f);}
+  let missing=0;
+  for(const it of S.items){if(it.imported||(it.status!=='locked'&&it.status!=='missing'))continue;
+    const f=pickFile(it.fname);if(f){it.file=f;it.status='idle';it.err='';}else{it.status='missing';missing++;}}
+  showGrant(false);refreshList();refreshPanels();requestRender();pump();
+  toast(t('loaded',S.items.filter(i=>!i.imported).length,missing),4000);}
+// ---- open the .a5proj file itself, then ask once for read access to its folder
+const projKey=()=>'proj:'+(S.projFileName||'');
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('corrview',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
+async function idbGet(k){try{const db=await idb();return await new Promise(res=>{const q=db.transaction('h').objectStore('h').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});}catch(e){return null;}}
+async function idbSet(k,v){try{const db=await idb();db.transaction('h','readwrite').objectStore('h').put(v,k);}catch(e){}}
+function showGrant(on){const g=$('grant');g.classList.toggle('show',!!on);if(on){$('grantMsg').textContent=t('grantMsg');$('bGrant').textContent=S.savedDir?t('grantAgain'):t('grantBtn');}}
+async function openProjectFile(file,fh){
+  try{const pr=parseProject(await file.text());buildProject(pr,file.name,false);S.projHandle=fh||null;S.savedDir=null;showGrant(true);
+    const dh=await idbGet(projKey());
+    if(dh&&dh.queryPermission){S.savedDir=dh;showGrant(true);if(await dh.queryPermission({mode:'read'})==='granted')await grantWithDir(dh,true);}}
+  catch(e){console.error(e);toast(t('openErr',e&&e.message||e),8000);}}
+async function grantWithDir(dh,quiet){
+  toast(t('reading','…'),20000);let files;
+  try{files=await filesFromDirHandle(dh);}catch(e){console.error(e);toast(t('openErr',e&&e.message||e),8000);return false;}
+  if(!files.some(f=>f.name.toLowerCase()===(S.projFileName||'').toLowerCase())){toast(t('wrongDir',S.projFileName),7000);return false;}
+  attachFiles(files);idbSet(projKey(),dh);S.savedDir=dh;return true;}
+$('bGrant').onclick=async()=>{
+  try{
+    if(S.savedDir&&S.savedDir.requestPermission){const p=await S.savedDir.requestPermission({mode:'read'});if(p==='granted'&&await grantWithDir(S.savedDir))return;}
+    if(window.showDirectoryPicker&&!S.noFSA){let dh;
+      try{dh=await window.showDirectoryPicker(S.projHandle?{mode:'read',startIn:S.projHandle}:{mode:'read',id:'corrview'});}
+      catch(e){if(e&&e.name==='AbortError')return;console.warn(e);S.noFSA=true;toast(t('retry'),6000);return;}
+      await grantWithDir(dh);return;}
+    $('fDir').click();
+  }catch(e){console.error(e);toast(t('openErr',e&&e.message||e),8000);}};
+$('fProj').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openProjectFile(f,null);};
+function resetAll(){
+  for(const it of S.items)if(it.tex)gl.deleteTexture(it.tex);
+  Object.assign(S,{items:[],groups:[],sel:new Set(),anchor:null,undo:[],redo:[],anc:[],ancBase:null,ancSteps:[]});}
+
+async function importFiles(files){
+  if(!S.loaded){S.loaded=true;$('drop').style.display='none';}
+  const g=groupOf(t('imported'),true);let first=!S.items.length;
+  for(const file of files){
+    const kind=kindOf(file.name);if(!kind)continue;
+    const miss=S.items.find(i=>i.imported&&i.status==='missing'&&i.fname.toLowerCase()===file.name.toLowerCase());
+    if(miss){miss.file=file;miss.status='idle';miss.err='';continue;}
+    const it=newItem({name:file.name.replace(/\.[^.]+$/,''),fname:file.name,group:g.name,file,imported:true});
+    try{await openHeader(it);}catch(e){it.status='error';it.err=String(e.message||e);}
+    // place at view centre: real pixel size if known, else ~50% of view width
+    const W=it.info?.W||1000,H=it.info?.H||1000,px=it.info?.px||it.info?.meta?.px||0;
+    const vw=viewW()/S.view.z;let sx=px?px*W:vw*0.5,sy=px?px*H:vw*0.5*H/W;
+    if(first){sx=sx||1000;sy=sy||1000;}
+    it.M=[sx,0,0,sy*(S.invY?-1:1),S.view.cx,S.view.cy];it.M0=it.M.slice();
+    S.items.push(it);g.items.unshift(it.id);}
+  if(first)fitView(true);
+  refreshList();refreshPanels();requestRender();pump();
+}
+
+// ---------------------------------------------------------------- loading
+async function openHeader(it){
+  const k=kindOf(it.fname);if(!it.file){it.status='missing';throw new Error(t('st_missing'));}
+  if(k==='czi')it.info=await cziOpen(it.file);
+  else if(k==='tif')it.info=await tifOpen(it.file);
+  else if(k==='mrc')it.info=await mrcOpen(it.file);
+  else if(k==='raster')it.info=await rasterOpen(it.file);
+  else throw new Error('format');
+  if(it.info.kind==='czi'&&!it.info.ents.length){it.status='empty';return;}
+  if(it.info.meta&&it.info.meta.px)it.info.px=it.info.meta.px;
+  it.nz=(it.info.zs||[0]).length;
+  if(!it.ch.length)it.ch=it.info.chans.map((c,i)=>{const fs=it.fsd&&it.fsd[i];return{name:c.name,color:(fs&&fs.color&&it.info.chans.length>1?fs.color:null)||c.color,on:true,min:0,max:65535,gamma:1,hist:null,vmax:65535,init:false};});
+}
+async function loadItem(it){
+  if(!it.info){await openHeader(it);if(it.status==='empty'||it.status==='missing')return;}
+  const cap=Math.min(it.capOverride||S.cap,MAXTEX);
+  const z=it.z<0?-1:(it.info.zs?it.info.zs[Math.min(it.z,it.info.zs.length-1)]:0);
+  let r;const k=it.info.kind;
+  if(k==='czi')r=await cziPixels(it.file,it.info,cap,z);
+  else if(k==='tif')r=await tifPixels(it.file,it.info,cap);
+  else if(k==='mrc')r=await mrcPixels(it.file,it.info,cap,z);
+  else{r=await rasterPixels(it.file,it.info,cap);if(it.ch.length!==it.info.chans.length)it.ch=it.info.chans.map(c=>({name:c.name,color:c.color,on:true,min:0,max:255,gamma:1,init:false}));}
+  upload(it,r);
+  r.chans.forEach((a,i)=>{const ch=it.ch[i];const hs=histo(a);ch.hist=hs.h;ch.vmax=hs.vmax;ch.dmax=hs.max;
+    if(!ch.init){ch.init=true;const fs=it.fsd&&it.fsd[i];
+      if(r.eight){ch.min=0;ch.max=255;}
+      else if(fs&&isFinite(fs.low)&&isFinite(fs.high)&&fs.high>fs.low&&(fs.high-fs.low)*(Math.pow(2,fs.bits||16)-1)>=2){const R=Math.pow(2,fs.bits||16)-1;ch.min=fs.low*R;ch.max=fs.high*R;}
+      else autoCh(ch);}});
+  it.f=r.f;it.status='ready';
+}
+function histo(a){let mx=0;for(let i=0;i<a.length;i++)if(a[i]>mx)mx=a[i];const vmax=Math.max(mx,1);const h=new Uint32Array(1024),k=1024/(vmax+1);
+  for(let i=0;i<a.length;i++)h[(a[i]*k)|0]++;return{h,vmax,max:mx};}
+function autoCh(ch,lo=0.001,hi=0.999){if(!ch.hist)return;const h=ch.hist;let n=0;for(const v of h)n+=v;if(!n)return;
+  const bw=(ch.vmax+1)/1024;let c=0,a=0,b=1023;for(let i=0;i<1024;i++){c+=h[i];if(c>=n*lo){a=i;break;}}c=0;for(let i=0;i<1024;i++){c+=h[i];if(c>=n*hi){b=i;break;}}
+  ch.min=Math.floor(a*bw);ch.max=Math.max(ch.min+1,Math.ceil((b+1)*bw));ch.gamma=1;}
+let loadingN=0;
+function queued(){return S.items.filter(i=>i.visible&&i.status==='idle'&&i.file).length;}
+function pump(){
+  while(loadingN<2){
+    const cands=S.items.filter(i=>i.visible&&i.status==='idle'&&i.file);if(!cands.length)break;
+    const {cx,cy}=S.view;cands.sort((a,b)=>Math.hypot(a.M[4]-cx,a.M[5]-cy)-Math.hypot(b.M[4]-cx,b.M[5]-cy));
+    const it=cands[0];it.status='loading';loadingN++;refreshList();
+    loadItem(it).catch(e=>{it.status=it.status==='missing'?'missing':'error';it.err=String(e&&e.message||e);console.error(it.fname,e);})
+      .finally(()=>{loadingN--;refreshList();if(S.sel.has(it.id))refreshPanels();requestRender();pump();});}
+  const q=queued()+loadingN;$('prog').style.display=q?'block':'none';$('prog').textContent=t('loadingN',q);
+}
+function reload(it){if(it.status==='ready'||it.status==='error'){it.status='idle';}pump();}
+
+// ---------------------------------------------------------------- WebGL
+const glc=$('gl');const gl=glc.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false,premultipliedAlpha:true});
+let MAXTEX=4096,prog,ploc={},lprog,lloc={},quad;
+function initGL(){
+  if(!gl){$('drop').innerHTML='<b>'+esc(t('noWebgl'))+'</b>';return false;}
+  MAXTEX=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),16384);
+  const vs=`#version 300 es
+in vec2 p;uniform mat3 uM;out vec2 uv;void main(){uv=p;vec3 q=uM*vec3(p-0.5,1.0);gl_Position=vec4(q.xy,0.0,1.0);}`;
+  const fs=`#version 300 es
+precision highp float;precision highp usampler2DArray;
+uniform usampler2DArray uT;uniform int uN;uniform vec3 uC[8];uniform vec4 uP[8];uniform float uA;uniform int uBT;
+in vec2 uv;out vec4 o;
+void main(){vec3 rgb=vec3(0.0);
+ for(int i=0;i<8;i++){if(i>=uN)break;vec4 P=uP[i];if(P.w<0.5)continue;
+  float v=float(texture(uT,vec3(uv,float(i))).r);float n=clamp((v-P.x)/max(P.y-P.x,1e-6),0.0,1.0);n=pow(n,P.z);rgb+=n*uC[i];}
+ rgb=min(rgb,vec3(1.0));float a=uA;if(uBT==1)a*=clamp(max(rgb.r,max(rgb.g,rgb.b))*2.0,0.0,1.0);o=vec4(rgb*a,a);}`;
+  prog=mkProg(vs,fs);['uM','uT','uN','uC','uP','uA','uBT'].forEach(k=>ploc[k]=gl.getUniformLocation(prog,k));ploc.p=gl.getAttribLocation(prog,'p');
+  quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
+  return true;}
+function mkProg(v,f){const p=gl.createProgram();for(const[t_,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const sh=gl.createShader(t_);gl.shaderSource(sh,s);gl.compileShader(sh);
+  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;}
+function upload(it,r){
+  if(it.tex)gl.deleteTexture(it.tex);
+  const n=Math.min(r.chans.length,8);const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,tex);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.R16UI,r.w,r.h,n);
+  for(let i=0;i<n;i++)gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,r.w,r.h,1,gl.RED_INTEGER,gl.UNSIGNED_SHORT,r.chans[i]);
+  it.tex=tex;it.tw=r.w;it.th=r.h;it.ntex=n;}
+const viewW=()=>$('view').clientWidth,viewH=()=>$('view').clientHeight;
+function w2s(x,y){const v=S.view,ys=S.invY?-1:1;return[(x-v.cx)*v.z+viewW()/2,(y-v.cy)*v.z*ys+viewH()/2];}
+function s2w(sx,sy){const v=S.view,ys=S.invY?-1:1;return[(sx-viewW()/2)/v.z+v.cx,(sy-viewH()/2)/(v.z*ys)+v.cy];}
+function drawOrder(){const out=[];for(let gi=S.groups.length-1;gi>=0;gi--){const g=S.groups[gi];for(let k=g.items.length-1;k>=0;k--){const it=byId(g.items[k]);if(it)out.push(it);}}return out;} // bottom → top
+let needDraw=false;function requestRender(){if(!needDraw){needDraw=true;requestAnimationFrame(draw);}}
+function resize(){const dpr=window.devicePixelRatio||1,W=viewW(),H=viewH();for(const c of[glc,ov]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}requestRender();}
+function draw(){needDraw=false;if(!gl)return;
+  const W=viewW(),H=viewH();gl.viewport(0,0,glc.width,glc.height);gl.clearColor(.051,.055,.063,1);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(ploc.p);gl.vertexAttribPointer(ploc.p,2,gl.FLOAT,false,0,0);
+  gl.activeTexture(gl.TEXTURE0);gl.uniform1i(ploc.uT,0);
+  const v=S.view,ys=S.invY?-1:1,kx=2*v.z/W,ky=-2*v.z*ys/H;
+  for(const it of drawOrder()){
+    if(!it.visible||!it.tex||it.alpha<=0)continue;const M=it.M;
+    gl.uniformMatrix3fv(ploc.uM,false,[kx*M[0],ky*M[1],0,kx*M[2],ky*M[3],0,kx*(M[4]-v.cx),ky*(M[5]-v.cy),1]);
+    const n=it.ntex,C=new Float32Array(24),P=new Float32Array(32);
+    for(let i=0;i<n;i++){const c=it.ch[i];C.set(c.color,3*i);P.set([c.min,c.max,1/Math.max(c.gamma,.01),c.on?1:0],4*i);}
+    gl.uniform1i(ploc.uN,n);gl.uniform3fv(ploc.uC,C);gl.uniform4fv(ploc.uP,P);gl.uniform1f(ploc.uA,it.alpha);gl.uniform1i(ploc.uBT,it.blackT?1:0);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,it.tex);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+  drawOverlay();}
+// ---------------------------------------------------------------- overlay
+const ov=$('ov'),oc=ov.getContext('2d');let hoverId=null,mouseW=null;
+function polyPath(M){const c=corners(M).map(p=>w2s(p[0],p[1]));oc.beginPath();oc.moveTo(c[0][0],c[0][1]);for(let i=1;i<4;i++)oc.lineTo(c[i][0],c[i][1]);oc.closePath();return c;}
+function drawOverlay(){
+  const dpr=window.devicePixelRatio||1,W=viewW(),H=viewH();oc.setTransform(dpr,0,0,dpr,0,0);oc.clearRect(0,0,W,H);
+  oc.lineWidth=1;
+  for(const it of S.items){if(!it.visible)continue;
+    const notReady=it.status!=='ready';
+    if(S.outlines||notReady){polyPath(it.M);oc.setLineDash(notReady?[4,4]:[]);oc.strokeStyle=it.status==='missing'||it.status==='error'?'rgba(224,80,80,.55)':it.status==='loading'?'rgba(224,164,58,.7)':'rgba(180,185,195,.35)';oc.stroke();}}
+  oc.setLineDash([]);
+  if(hoverId!=null&&!S.sel.has(hoverId)){const it=byId(hoverId);if(it){polyPath(it.M);oc.strokeStyle='rgba(255,255,255,.55)';oc.stroke();}}
+  oc.lineWidth=2;for(const id of S.sel){const it=byId(id);if(!it)continue;const c=polyPath(it.M);oc.strokeStyle='#3d8bfd';oc.stroke();
+    // mark the image's top-left corner (orientation)
+    oc.fillStyle='#3d8bfd';oc.fillRect(c[0][0]-3,c[0][1]-3,6,6);}
+  if((S.tool==='rot'||S.tool==='move')&&S.sel.size){const p=selCenter();if(p){const s=w2s(p[0],p[1]);oc.strokeStyle='#fff';oc.lineWidth=1;oc.beginPath();oc.arc(s[0],s[1],5,0,7);oc.moveTo(s[0]-9,s[1]);oc.lineTo(s[0]+9,s[1]);oc.moveTo(s[0],s[1]-9);oc.lineTo(s[0],s[1]+9);oc.stroke();}}
+  if(drag&&drag.zone&&drag.zw){const a=w2s(drag.w[0],drag.w[1]),b=w2s(drag.zw[0],drag.zw[1]);oc.setLineDash([5,3]);oc.lineWidth=1.5;oc.strokeStyle='#ffdd55';oc.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);oc.setLineDash([]);}
+  // pending anchor transform: ghost of the original outlines
+  if(S.ancBase){oc.setLineDash([6,4]);oc.lineWidth=1.5;oc.strokeStyle='rgba(255,170,60,.8)';for(const id of S.sel){const M=S.ancBase.get(id);if(M){polyPath(M);oc.stroke();}}oc.setLineDash([]);}
+  // anchors
+  oc.font='bold 12px system-ui,sans-serif';
+  S.anc.forEach((a,i)=>{const p=w2s(a[0],a[1]);oc.lineWidth=2;oc.strokeStyle='#000';oc.fillStyle='#ffcc33';
+    oc.beginPath();oc.arc(p[0],p[1],7,0,7);oc.fill();oc.stroke();oc.beginPath();oc.moveTo(p[0]-13,p[1]);oc.lineTo(p[0]-8,p[1]);oc.moveTo(p[0]+8,p[1]);oc.lineTo(p[0]+13,p[1]);oc.moveTo(p[0],p[1]-13);oc.lineTo(p[0],p[1]-8);oc.moveTo(p[0],p[1]+8);oc.lineTo(p[0],p[1]+13);oc.strokeStyle='#ffcc33';oc.stroke();
+    oc.fillStyle='#000';oc.textAlign='center';oc.fillText(String(i+1),p[0],p[1]+4);oc.textAlign='start';});
+  drawScaleBar(oc,W,H);}
+function label(s,x,y,c){oc.lineWidth=3;oc.strokeStyle='#000';oc.strokeText(s,x,y);oc.fillStyle=c;oc.fillText(s,x,y);oc.lineWidth=2;}
+function niceLen(um){const p=Math.pow(10,Math.floor(Math.log10(um)));for(const m of[5,2,1])if(m*p<=um)return m*p;return p;}
+function fmtLen(um){return um>=1000?(um/1000)+' mm':um>=1?um+' µm':(um*1000)+' nm';}
+function drawScaleBar(c,W,H){if(!S.loaded)return;const um=niceLen(140/S.view.z),px=um*S.view.z;const x=W-px-20,y=H-22;
+  c.fillStyle='rgba(0,0,0,.45)';c.fillRect(x-8,y-20,px+16,30);c.fillStyle='#fff';c.fillRect(x,y,px,4);c.font='12px system-ui,sans-serif';c.textAlign='center';c.fillText(fmtLen(um),x+px/2,y-6);c.textAlign='start';}
+
+// ---------------------------------------------------------------- view helpers
+function bbox(items){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const it of items)for(const p of corners(it.M)){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}return isFinite(x0)?[x0,y0,x1,y1]:null;}
+function fitTo(b){if(!b)return;const W=viewW(),H=viewH();S.view.cx=(b[0]+b[2])/2;S.view.cy=(b[1]+b[3])/2;S.view.z=Math.min(W/Math.max(b[2]-b[0],1e-6),H/Math.max(b[3]-b[1],1e-6))*0.9;requestRender();}
+function fitView(robust){
+  let its=S.items.filter(i=>i.visible);if(!its.length)its=S.items;if(!its.length)return;
+  if(robust&&its.length>3){ // ignore far outliers (e.g. a session far away on the stage)
+    const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1];};
+    const mx=med(its.map(i=>i.M[4])),my=med(its.map(i=>i.M[5]));
+    const d=its.map(i=>Math.hypot(i.M[4]-mx,i.M[5]-my));const md=med(d)||1;
+    const keep=its.filter((i,k)=>d[k]<=Math.max(md*6,Math.hypot(i.M[0],i.M[1])*2));if(keep.length)its=keep;}
+  fitTo(bbox(its));}
+function hitTest(x,y){const ord=drawOrder();for(let k=ord.length-1;k>=0;k--){const it=ord[k];if(!it.visible)continue;const I=inv(it.M);if(!I)continue;const p=apply(I,x,y);if(Math.abs(p[0])<=.5&&Math.abs(p[1])<=.5)return it;}return null;}
+function selItems(){return[...S.sel].map(byId).filter(Boolean);}
+function selCenter(){const b=bbox(selItems());return b?[(b[0]+b[2])/2,(b[1]+b[3])/2]:null;}
+
+// ---------------------------------------------------------------- undo
+function snap(){return S.items.map(i=>[i.id,i.M.slice()]);}
+function pushUndo(){S.undo.push(snap());if(S.undo.length>200)S.undo.shift();S.redo=[];}
+function restore(sn){for(const[id,M]of sn){const it=byId(id);if(it)it.M=M;}refreshPanels();requestRender();}
+function doUndo(){if(ancUndo())return;if(!S.undo.length)return;S.redo.push(snap());restore(S.undo.pop());}
+function doRedo(){if(!S.redo.length)return;S.undo.push(snap());restore(S.redo.pop());}
+function applyWorld(G,items=selItems()){for(const it of items)it.M=comp(G,it.M);requestRender();}
+
+// ---------------------------------------------------------------- interaction
+let drag=null;
+ov.addEventListener('pointerdown',e=>{
+  if(!S.loaded)return;ov.setPointerCapture(e.pointerId);
+  const r=ov.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,w=s2w(sx,sy);
+  const tool=e.button===1||e.button===2?'pan':S.tool;
+  drag={tool,sx,sy,w,moved:false,button:e.button,shift:e.shiftKey,ctrl:e.ctrlKey||e.metaKey};
+  if(e.button===2&&S.tool==='anc'){drag.ancRm=nearAnchor(sx,sy);}
+  if(tool==='zone'){drag.zone=true;}
+  if(tool==='anc'){drag.ai=nearAnchor(sx,sy);drag.anc0=S.anc.map(a=>a.slice());
+    if(S.sel.size)drag.base=new Map(selItems().map(it=>[it.id,it.M.slice()]));
+    if(drag.ai==null&&S.sel.size&&S.anc.length===0){ // with no anchors only drag when grabbing a selected image
+      const onSel=selItems().some(it=>{const I=inv(it.M);const p=apply(I,w[0],w[1]);return Math.abs(p[0])<=.5&&Math.abs(p[1])<=.5;});if(!onSel)drag.panInstead=true;}}
+  if(tool==='move'||tool==='rot'){
+    if(!S.sel.size||(tool==='move'&&!selItems().some(it=>{const I=inv(it.M);const p=apply(I,w[0],w[1]);return Math.abs(p[0])<=.5&&Math.abs(p[1])<=.5;}))){
+      const h=hitTest(w[0],w[1]);if(h&&!S.sel.has(h.id)){select(h.id,drag.ctrl,false);}}
+    if(S.sel.size){pushUndo();drag.base=new Map(selItems().map(it=>[it.id,it.M.slice()]));drag.piv=selCenter();}}
+  ov.classList.add('drag');});
+ov.addEventListener('pointermove',e=>{
+  const r=ov.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,w=s2w(sx,sy);mouseW=w;
+  $('stXY').textContent='X '+w[0].toFixed(2)+'  Y '+w[1].toFixed(2)+' µm';
+  if(!drag){const h=S.loaded?hitTest(w[0],w[1]):null;const nid=h?h.id:null;if(nid!==hoverId){hoverId=nid;$('stName').textContent=h?h.name:'';requestRender();}return;}
+  const dx=sx-drag.sx,dy=sy-drag.sy;if(Math.hypot(dx,dy)>3)drag.moved=true;if(!drag.moved)return;
+  if(drag.tool==='pan'||drag.panInstead||(drag.tool==='anc'&&!S.sel.size)){const ys=S.invY?-1:1;S.view.cx=drag.w[0]-dx/S.view.z;S.view.cy=drag.w[1]-dy/(S.view.z*ys);requestRender();}
+  else if(drag.tool==='anc'&&drag.base){ancDrag(drag,w,e.shiftKey);}
+  else if(drag.zone){drag.zw=w;requestRender();}
+  else if(drag.tool==='move'&&drag.base){const G=Tr(w[0]-drag.w[0],w[1]-drag.w[1]);for(const it of selItems())it.M=comp(G,drag.base.get(it.id));requestRender();refreshTr();}
+  else if(drag.tool==='rot'&&drag.base&&drag.piv){const p=drag.piv;let th=Math.atan2(w[1]-p[1],w[0]-p[0])-Math.atan2(drag.w[1]-p[1],drag.w[0]-p[0]);
+    if(e.shiftKey){const st=Math.PI/12;th=Math.round(th/st)*st;}const G=Rot(th,p[0],p[1]);for(const it of selItems())it.M=comp(G,drag.base.get(it.id));requestRender();refreshTr();}
+});
+ov.addEventListener('pointerup',e=>{
+  if(!drag)return;const d=drag;drag=null;ov.classList.remove('drag');
+  if(d.base&&!d.moved&&d.tool!=='anc')S.undo.pop();
+  if(!d.moved&&d.button===0){
+    if(d.tool==='anc'){if(d.ai==null){if(S.anc.length>=3)toast(t('ancMax'));else{S.anc.push(d.w.slice());refreshAlign();}}}
+    else if(d.tool==='pan'||d.tool==='move'||d.tool==='rot'){const h=hitTest(d.w[0],d.w[1]);if(h)select(h.id,d.ctrl||d.shift,false);else if(!d.ctrl&&!d.shift){S.sel.clear();refreshList();refreshPanels();}}}
+  if(d.zone&&d.moved&&d.zw){const x0=Math.min(d.w[0],d.zw[0]),y0=Math.min(d.w[1],d.zw[1]),w=Math.abs(d.zw[0]-d.w[0]),h=Math.abs(d.zw[1]-d.w[1]);
+    if(w*S.view.z>4&&h*S.view.z>4){const n=S.items.filter(i=>i.zone).length+1;const lab=prompt(t('zoneName'),t('zoneDef',n));
+      if(lab!==null)createZone(lab||t('zoneDef',n),ZCOL[(n-1)%ZCOL.length],[w,0,0,h*(S.invY?-1:1),x0+w/2,y0+h/2]);}}
+  if(!d.moved&&d.button===2&&d.ancRm!=null){S.anc.splice(d.ancRm,1);refreshAlign();}
+  if(d.tool==='anc'&&d.moved&&d.stepPushed)refreshPanels();
+  if(d.moved&&d.base&&d.tool!=='anc')refreshPanels();
+  requestRender();});
+ov.addEventListener('contextmenu',e=>e.preventDefault());
+ov.addEventListener('wheel',e=>{e.preventDefault();if(!S.loaded)return;const r=ov.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;const w=s2w(sx,sy);
+  const k=Math.pow(1.0015,-e.deltaY*(e.deltaMode===1?33:1));S.view.z=Math.min(Math.max(S.view.z*k,1e-5),1e5);const w2=s2w(sx,sy);S.view.cx+=w[0]-w2[0];S.view.cy+=w[1]-w2[1];requestRender();},{passive:false});
+ov.addEventListener('pointerleave',()=>{hoverId=null;$('stName').textContent='';requestRender();});
+window.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,select,textarea'))return;
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return;}
+  if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();doRedo();return;}
+  if((e.ctrlKey||e.metaKey)&&k==='a'){e.preventDefault();S.items.forEach(i=>{if(i.visible)S.sel.add(i.id)});refreshList();refreshPanels();requestRender();return;}
+  if(k==='escape'){if(S.tool==='anc'&&S.anc.length){S.anc=[];refreshAlign();}else{ancApply(true);S.sel.clear();refreshList();refreshPanels();}requestRender();return;}
+  if(k==='enter'&&S.ancBase){ancApply();return;}
+  if(k==='f'){fitView(false);return;}
+  if(k==='delete'||k==='backspace'){removeImported();return;}
+  if(e.key.startsWith('Arrow')&&S.sel.size){e.preventDefault();const st=(e.shiftKey?10:1)/S.view.z,ys=S.invY?-1:1;
+    const d={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st*ys],ArrowDown:[0,st*ys]}[e.key];
+    if(!nudgeT||Date.now()-nudgeT>800)pushUndo();nudgeT=Date.now();applyWorld(Tr(d[0],d[1]));refreshTr();}});
+let nudgeT=0;
+function setTool(tl){if(S.tool==='anc'&&tl!=='anc')ancApply(true);S.tool=tl;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.tool===tl));ov.className=tl==='pan'?'':tl;
+  if(tl==='anc'){if(!S.sel.size)toast(t('ancNoSel'));const d=$('dAl');d.open=true;setTimeout(()=>d.scrollIntoView({block:'nearest'}),0);}if(tl==='zone')toast(t('zoneHint'));if(tl==='move')toast(t('moveHint'));if(tl==='rot')toast(t('rotHint'));requestRender();refreshAlign();}
+
+// ---------------------------------------------------------------- selection & list
+function select(id,add,range){ancApply(true);
+  if(range&&S.anchor!=null){const flat=S.groups.flatMap(g=>g.items);const a=flat.indexOf(S.anchor),b=flat.indexOf(id);if(a>=0&&b>=0){if(!add)S.sel.clear();for(let i=Math.min(a,b);i<=Math.max(a,b);i++)S.sel.add(flat[i]);}}
+  else if(add){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.anchor=id;}
+  else{S.sel.clear();S.sel.add(id);S.anchor=id;}
+  refreshList();refreshPanels();requestRender();}
+function refreshList(){
+  const L=$('layers');const scroll=L.parentElement.scrollTop;let h='';
+  S.groups.forEach((g,gi)=>{const its=g.items.map(byId).filter(Boolean);const vis=its.filter(i=>i.visible).length;
+    h+=`<div class="grp" data-g="${gi}"><span class="tw">${g.open?'▾':'▸'}</span><input type="checkbox" class="gv" ${vis===its.length&&its.length?'checked':''} ${vis&&vis<its.length?'data-ind="1"':''}><span class="nm" title="${esc(g.name)}">${esc(g.name)}</span><span class="cnt">${its.length}</span><button class="gup" title="↑">↑</button><button class="gdn" title="↓">↓</button></div>`;
+    if(g.open)for(const it of its){const st=it.status;
+      h+=`<div class="it${S.sel.has(it.id)?' sel':''}${it.visible?'':' off'}" draggable="true" data-id="${it.id}" title="${esc(it.fname)} — ${esc(t('st_'+st))}${it.err?': '+esc(it.err):''}"><input type="checkbox" class="iv" ${it.visible?'checked':''}><span class="dot ${st}"></span><span class="nm">${esc(it.name)}</span></div>`;}});
+  L.innerHTML=h;L.querySelectorAll('[data-ind]').forEach(c=>c.indeterminate=true);L.parentElement.scrollTop=scroll;
+  const q=queued()+loadingN;$('prog').style.display=q?'block':'none';$('prog').textContent=t('loadingN',q);
+  $('stInfo').textContent=S.items.length?`${S.items.filter(i=>i.status==='ready').length}/${S.items.length}`:'';}
+// ---- drag & drop to change the stacking order (higher in the list = drawn on top)
+let dragIds=null;
+function clearDrop(){document.querySelectorAll('.dropB,.dropA,.dropIn,.dragging').forEach(e=>e.classList.remove('dropB','dropA','dropIn','dragging'));}
+$('layers').addEventListener('dragstart',e=>{const row=e.target.closest('.it');if(!row)return;const id=+row.dataset.id;
+  dragIds=S.sel.has(id)?S.groups.flatMap(g=>g.items).filter(x=>S.sel.has(x)):[id];
+  e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','cv-layer');}catch(_){}
+  document.querySelectorAll('#layers .it').forEach(r=>{if(dragIds.includes(+r.dataset.id))r.classList.add('dragging');});});
+$('layers').addEventListener('dragover',e=>{if(!dragIds)return;const row=e.target.closest('.it'),g=e.target.closest('.grp');if(!row&&!g)return;
+  e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';clearDrop();
+  document.querySelectorAll('#layers .it').forEach(r=>{if(dragIds.includes(+r.dataset.id))r.classList.add('dragging');});
+  if(row){const r=row.getBoundingClientRect();row.classList.add(e.clientY<r.top+r.height/2?'dropB':'dropA');}else g.classList.add('dropIn');});
+$('layers').addEventListener('dragleave',e=>{if(!e.relatedTarget||!$('layers').contains(e.relatedTarget))clearDrop();});
+$('layers').addEventListener('drop',e=>{if(!dragIds)return;e.preventDefault();e.stopPropagation();
+  const row=e.target.closest('.it'),g=e.target.closest('.grp');let tg,idx;
+  if(row){const tid=+row.dataset.id;if(dragIds.includes(tid)){dragIds=null;clearDrop();return;}
+    tg=S.groups.find(x=>x.items.includes(tid));const r=row.getBoundingClientRect();const after=e.clientY>=r.top+r.height/2;
+    for(const G of S.groups)G.items=G.items.filter(x=>!dragIds.includes(x));idx=tg.items.indexOf(tid)+(after?1:0);}
+  else if(g){tg=S.groups[+g.dataset.g];for(const G of S.groups)G.items=G.items.filter(x=>!dragIds.includes(x));idx=0;tg.open=true;}
+  if(tg){tg.items.splice(idx,0,...dragIds);S.groups=S.groups.filter(G=>G.items.length);}
+  dragIds=null;clearDrop();refreshList();requestRender();});
+$('layers').addEventListener('dragend',()=>{dragIds=null;clearDrop();});
+$('layers').addEventListener('click',e=>{
+  const g=e.target.closest('.grp'),row=e.target.closest('.it');
+  if(g){const gi=+g.dataset.g,G=S.groups[gi];
+    if(e.target.classList.contains('gv')){const on=e.target.checked;G.items.forEach(id=>{const it=byId(id);if(it)it.visible=on;});refreshList();requestRender();pump();return;}
+    if(e.target.classList.contains('gup')){if(gi>0){[S.groups[gi-1],S.groups[gi]]=[S.groups[gi],S.groups[gi-1]];refreshList();requestRender();}return;}
+    if(e.target.classList.contains('gdn')){if(gi<S.groups.length-1){[S.groups[gi+1],S.groups[gi]]=[S.groups[gi],S.groups[gi+1]];refreshList();requestRender();}return;}
+    if(e.target.classList.contains('tw')){G.open=!G.open;refreshList();return;}
+    ancApply(true);if(!(e.ctrlKey||e.metaKey))S.sel.clear();G.items.forEach(id=>S.sel.add(id));refreshList();refreshPanels();requestRender();return;}
+  if(row){const id=+row.dataset.id;
+    if(e.target.classList.contains('iv')){const it=byId(id);it.visible=e.target.checked;
+      if(S.sel.has(id)&&S.sel.size>1)for(const s of selItems())s.visible=it.visible;refreshList();requestRender();pump();return;}
+    select(id,e.ctrlKey||e.metaKey,e.shiftKey);}});
+$('layers').addEventListener('dblclick',e=>{const row=e.target.closest('.it');if(!row)return;const it=byId(+row.dataset.id);if(it){it.visible=true;fitTo(bbox([it]));refreshList();pump();}});
+
+// ---------------------------------------------------------------- panels
+function refreshPanels(){refreshDisp();refreshTr();refreshAlign();}
+function primary(){const it=byId(S.anchor);return it&&S.sel.has(it.id)?it:selItems()[0];}
+function refreshDisp(){
+  const P=$('pDisp');const it=primary();
+  if(!it){P.innerHTML=`<div class="muted">${esc(t('noSel'))}</div><div class="note">${esc(t('hiddenTip'))}</div>`;return;}
+  let h='';if(S.sel.size>1)h+=`<div class="note">${esc(t('multiSel',S.sel.size))}</div>`;
+  const inf=it.info;const px=inf&&(inf.px||0);
+  h+=`<div class="row"><b style="word-break:break-all">${esc(it.name)}</b></div>
+   <div class="row small muted"><span>${esc(t('file'))}: ${esc(it.fname||'—')}</span></div>
+   <div class="row small muted"><span>${esc(t('status'))}: <span class="dot ${it.status}" style="display:inline-block"></span> ${esc(t('st_'+it.status))}${it.err?' – '+esc(it.err):''}</span></div>`;
+  if(inf&&inf.W)h+=`<div class="row small muted"><span>${esc(t('size'))}: ${inf.W}×${inf.H} px${it.nz>1?' × '+it.nz+' Z':''}${it.f>1?' (1:'+it.f+')':''}${px?' · '+px.toPrecision(4)+' µm/px':''}</span></div>`;
+  if(it.zone)h+=`<div class="row"><label>${esc(t('zoneLabel'))}</label><input type="text" id="zLabel" class="grow" value="${esc(it.zone.label)}"><input type="color" id="zColor" value="${esc(it.zone.color)}" title="${esc(t('zoneColor'))}"></div>`;
+  h+=`<div class="row"><label>${esc(t('opacity'))}</label><input type="range" id="dAlpha" min="0" max="100" value="${Math.round(it.alpha*100)}" class="grow"><span id="dAlphaV" style="width:34px;text-align:right">${Math.round(it.alpha*100)}%</span></div>
+   <div class="row"><label><input type="checkbox" id="dBT" ${it.blackT?'checked':''}> ${esc(t('blackT'))}</label></div>`;
+  if(it.nz>1)h+=`<div class="row"><label><input type="checkbox" id="dMip" ${it.z<0?'checked':''}> ${esc(t('zmip'))}</label></div>
+   <div class="row"><label>${esc(t('zplane'))}</label><input type="range" id="dZ" min="0" max="${it.nz-1}" value="${Math.max(0,it.z)}" class="grow" ${it.z<0?'disabled':''}><span id="dZV" style="width:44px;text-align:right">${it.z<0?'—':(it.z+1)+'/'+it.nz}</span></div>`;
+  if(it.ch.length){h+=`<div class="row" style="margin-top:8px"><b>${esc(t('channels'))}</b><span class="grow"></span><button id="dAutoAll" class="small">${esc(t('autoAll'))}</button></div>`;
+    it.ch.forEach((c,i)=>{const hex='#'+c.color.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
+      h+=`<div class="ch" data-c="${i}"><div class="hd"><input type="checkbox" class="cOn" ${c.on?'checked':''}><input type="color" class="cCol" value="${hex}"><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span>
+        <button class="cAuto small">${esc(t('auto'))}</button><button class="cFull small">${esc(t('full'))}</button></div>
+        <canvas class="cH" width="300" height="56"></canvas>
+        <div class="vals"><input type="number" class="cMin" value="${Math.round(c.min)}" title="min"><input type="range" class="cG" min="-100" max="100" value="${Math.round(Math.log10(c.gamma)*100)}" title="${esc(t('gamma'))}"><input type="number" class="cMax" value="${Math.round(c.max)}" title="max"></div>
+        <div class="small muted">γ <span class="cGV">${c.gamma.toFixed(2)}</span> · ${esc(t('dataRange'))}: 0–${c.dmax!=null?c.dmax:'?'}</div></div>`;});}
+  h+=`<div class="btns" style="margin-top:6px">${S.sel.size>1?`<button id="dCopy">${esc(t('copyDisp'))}</button>`:''}${it.status==='ready'&&it.f>1?`<button id="dFull">${esc(t('fullres'))}</button>`:''}</div>`;
+  P.innerHTML=h;P.querySelectorAll('.ch').forEach(el=>drawHist(it,+el.dataset.c,el.querySelector('.cH')));
+}
+function drawHist(it,i,cv){const c=it.ch[i];const x=cv.getContext('2d');const W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+  const vmax=Math.max(c.vmax||65535,c.max,1);const toX=v=>v/vmax*W;
+  if(c.hist){const h=c.hist;let m=0;for(let k=1;k<1023;k++)m=Math.max(m,h[k]);m=Math.max(m,1);const binX=(c.vmax+1)/1024;
+    x.fillStyle='rgba(200,205,215,.55)';for(let k=0;k<1024;k++){if(!h[k])continue;const bh=Math.min(1,Math.log1p(h[k])/Math.log1p(m))*(H-4);x.fillRect(toX(k*binX),H-bh,Math.max(1,toX(binX)),bh);}}
+  // transfer curve
+  const col='rgb('+c.color.map(v=>Math.round(40+v*215)).join(',')+')';x.strokeStyle=col;x.lineWidth=1.5;x.beginPath();
+  for(let k=0;k<=60;k++){const v=c.min+(c.max-c.min)*k/60;const n=Math.pow(k/60,1/c.gamma);const px=toX(v),py=H-2-n*(H-4);k?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();
+  x.fillStyle='#fff';x.fillRect(toX(c.min)-1,0,2,H);x.fillRect(toX(c.max)-1,0,2,H);}
+function dispTargets(){return selItems().length>1?selItems():[primary()];}
+$('pDisp').addEventListener('input',e=>{
+  const it=primary();if(!it)return;const el=e.target;
+  if(el.id==='dAlpha'){const a=el.value/100;for(const s of dispTargets())s.alpha=a;$('dAlphaV').textContent=el.value+'%';requestRender();return;}
+  if(el.id==='dZ'){it.z=+el.value;$('dZV').textContent=(it.z+1)+'/'+it.nz;clearTimeout(refreshDisp.zt);refreshDisp.zt=setTimeout(()=>reload(it),120);return;}
+  const box=el.closest('.ch');if(!box)return;const i=+box.dataset.c,c=it.ch[i];
+  if(el.classList.contains('cCol')){const v=parseInt(el.value.slice(1),16);c.color=[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255];}
+  else if(el.classList.contains('cG')){c.gamma=Math.pow(10,el.value/100);box.querySelector('.cGV').textContent=c.gamma.toFixed(2);}
+  else if(el.classList.contains('cMin')){const v=parseFloat(el.value);if(isFinite(v))c.min=v;}
+  else if(el.classList.contains('cMax')){const v=parseFloat(el.value);if(isFinite(v))c.max=v;}
+  drawHist(it,i,box.querySelector('.cH'));requestRender();});
+$('pDisp').addEventListener('change',e=>{
+  const it=primary();if(!it)return;const el=e.target;
+  if(el.id==='zLabel'&&it.zone){it.zone.label=el.value||it.zone.label;updateZone(it);return;}
+  if(el.id==='zColor'&&it.zone){it.zone.color=el.value;updateZone(it);return;}
+  if(el.id==='dBT'){for(const s of dispTargets())s.blackT=el.checked;requestRender();return;}
+  if(el.id==='dMip'){it.z=el.checked?-1:Math.floor(it.nz/2);reload(it);refreshDisp();return;}
+  const box=el.closest('.ch');if(!box)return;const c=it.ch[+box.dataset.c];
+  if(el.classList.contains('cOn')){c.on=el.checked;requestRender();}});
+$('pDisp').addEventListener('click',e=>{
+  const it=primary();if(!it)return;const el=e.target;
+  if(el.id==='dAutoAll'){it.ch.forEach(c=>autoCh(c));refreshDisp();requestRender();return;}
+  if(el.id==='dFull'){it.capOverride=MAXTEX;reload(it);refreshDisp();return;}
+  if(el.id==='dCopy'){for(const s of selItems()){if(s===it)continue;s.alpha=it.alpha;s.blackT=it.blackT;
+      it.ch.forEach((c,i)=>{const d=s.ch[i];if(d){d.on=c.on;d.color=c.color.slice();d.min=c.min;d.max=c.max;d.gamma=c.gamma;d.init=true;}});}requestRender();toast('✓');return;}
+  const box=el.closest('.ch');if(!box)return;const c=it.ch[+box.dataset.c];
+  if(el.classList.contains('cAuto')){autoCh(c);refreshDisp();requestRender();}
+  if(el.classList.contains('cFull')){c.min=0;c.max=c.dmax||c.vmax||65535;c.gamma=1;refreshDisp();requestRender();}});
+// histogram dragging
+$('pDisp').addEventListener('pointerdown',e=>{
+  if(!e.target.classList.contains('cH'))return;const it=primary();if(!it)return;const cv=e.target,box=cv.closest('.ch'),i=+box.dataset.c,c=it.ch[i];
+  const vmax=Math.max(c.vmax||65535,c.max,1);const r=cv.getBoundingClientRect();
+  const valAt=ev=>Math.max(0,Math.min(vmax,(ev.clientX-r.left)/r.width*vmax));
+  const v0=valAt(e);const which=Math.abs(v0-c.min)<Math.abs(v0-c.max)?'min':'max';cv.setPointerCapture(e.pointerId);
+  const mv=ev=>{const v=valAt(ev);if(which==='min')c.min=Math.min(v,c.max-1);else c.max=Math.max(v,c.min+1);
+    box.querySelector('.cMin').value=Math.round(c.min);box.querySelector('.cMax').value=Math.round(c.max);drawHist(it,i,cv);requestRender();};
+  mv(e);cv.addEventListener('pointermove',mv);cv.addEventListener('pointerup',()=>cv.removeEventListener('pointermove',mv),{once:true});});
+
+function decompose(M){const sx=Math.hypot(M[0],M[1]),sy=Math.hypot(M[2],M[3]);const rot=Math.atan2(M[1],M[0])*180/Math.PI;const det=M[0]*M[3]-M[1]*M[2];return{sx,sy,rot,mir:det*(S.invY?-1:1)<0};}
+function refreshTr(){
+  const P=$('pTr');const its=selItems();
+  if(!its.length){P.innerHTML=`<div class="muted">${esc(t('noSel'))}</div>`;return;}
+  const c=selCenter();const one=its.length===1?its[0]:null;let h='';
+  h+=`<div class="row"><label>${esc(t('center'))}</label><input type="number" id="tX" step="any" value="${c[0].toFixed(2)}"><input type="number" id="tY" step="any" value="${c[1].toFixed(2)}"></div>`;
+  if(one){const d=decompose(one.M);const W=one.info?.W||0;
+    h+=`<div class="row small muted">${esc(t('rot'))}: ${(d.rot*(S.invY?-1:1)).toFixed(2)}° · ${(d.sx).toFixed(2)}×${(d.sy).toFixed(2)} µm${d.mir?' · ⇋':''}</div>`;
+    if(W)h+=`<div class="row"><label>${esc(t('pxsize'))}</label><input type="number" id="tPx" step="any" value="${(d.sx/W).toPrecision(5)}"><button id="tPxA">${esc(t('apply'))}</button></div>`;}
+  h+=`<div class="row"><label>${esc(t('rot'))}</label><input type="number" id="tR" step="any" value="0"><button id="tRA">${esc(t('apply'))}</button><button id="tRl" title="-90°">↺90</button><button id="tRr" title="+90°">↻90</button></div>
+   <div class="row"><label>${esc(t('scale'))}</label><input type="number" id="tS" step="any" value="1"><button id="tSA">${esc(t('apply'))}</button></div>
+   <div class="row"><button id="tFH">${esc(t('flipH'))}</button><button id="tFV">${esc(t('flipV'))}</button></div>
+   <div class="row"><label>${esc(t('order'))}</label><button id="oUp">↑</button><button id="oDn">↓</button><button id="oTop">${esc(t('top'))}</button><button id="oBot">${esc(t('bottom'))}</button></div>
+   <div class="row"><button id="tReset">${esc(t('resetPos'))}</button>${its.some(i=>i.Mst)?`<button id="tStage" title="${esc(t('stageTip'))}">${esc(t('stagePos'))}</button>`:''}${its.some(i=>i.imported)?`<button id="tDel">${esc(t('remove'))}</button>`:''}</div>`;
+  P.innerHTML=h;}
+$('pTr').addEventListener('change',e=>{const id=e.target.id;
+  if(id==='tX'||id==='tY'){const c=selCenter();const x=parseFloat($('tX').value),y=parseFloat($('tY').value);if(isFinite(x)&&isFinite(y)){pushUndo();applyWorld(Tr(x-c[0],y-c[1]));refreshTr();}}});
+$('pTr').addEventListener('click',e=>{const id=e.target.id;if(!id)return;const its=selItems();if(!its.length)return;const c=selCenter();const ys=S.invY?-1:1;
+  const rot=deg=>{pushUndo();applyWorld(Rot(deg*Math.PI/180*ys,c[0],c[1]));refreshTr();};
+  if(id==='tRA'){const v=parseFloat($('tR').value);if(v)rot(v);}
+  else if(id==='tRl')rot(-90);else if(id==='tRr')rot(90);
+  else if(id==='tSA'){const k=parseFloat($('tS').value);if(k>0&&k!==1){pushUndo();applyWorld(Scl(k,c[0],c[1]));refreshTr();}}
+  else if(id==='tPxA'){const it=its[0],W=it.info?.W,p=parseFloat($('tPx').value);if(W&&p>0){pushUndo();const k=p*W/Math.hypot(it.M[0],it.M[1]);it.M=[it.M[0]*k,it.M[1]*k,it.M[2]*k,it.M[3]*k,it.M[4],it.M[5]];requestRender();refreshTr();}}
+  else if(id==='tFH'){pushUndo();for(const it of its)it.M=[-it.M[0],-it.M[1],it.M[2],it.M[3],it.M[4],it.M[5]];requestRender();refreshTr();}
+  else if(id==='tFV'){pushUndo();for(const it of its)it.M=[it.M[0],it.M[1],-it.M[2],-it.M[3],it.M[4],it.M[5]];requestRender();refreshTr();}
+  else if(id==='tReset'){pushUndo();for(const it of its)it.M=it.M0.slice();requestRender();refreshTr();}
+  else if(id==='tStage'){pushUndo();for(const it of its)if(it.Mst)it.M=it.Mst.slice();requestRender();refreshTr();}
+  else if(id==='tDel')removeImported();
+  else if(['oUp','oDn','oTop','oBot'].includes(id)){for(const g of S.groups){const ids=g.items.filter(i=>S.sel.has(i));if(!ids.length)continue;let rest=g.items.filter(i=>!S.sel.has(i));
+      if(id==='oTop')g.items=[...ids,...rest];else if(id==='oBot')g.items=[...rest,...ids];
+      else{const a=g.items;const up=id==='oUp';const idx=a.map((x,i)=>S.sel.has(x)?i:-1).filter(i=>i>=0);
+        if(up){for(const i of idx)if(i>0&&!S.sel.has(a[i-1]))[a[i-1],a[i]]=[a[i],a[i-1]];}else{for(const i of idx.reverse())if(i<a.length-1&&!S.sel.has(a[i+1]))[a[i+1],a[i]]=[a[i],a[i+1]];}}}
+    refreshList();requestRender();}});
+function removeImported(){const del=selItems().filter(i=>i.imported);if(!del.length)return;pushUndo();
+  for(const it of del){if(it.tex)gl.deleteTexture(it.tex);S.items.splice(S.items.indexOf(it),1);S.sel.delete(it.id);for(const g of S.groups)g.items=g.items.filter(x=>x!==it.id);}
+  S.groups=S.groups.filter(g=>g.items.length);refreshList();refreshPanels();requestRender();}
+
+// ---------------------------------------------------------------- alignment
+function nearAnchor(sx,sy){let best=null,bd=11;S.anc.forEach((a,i)=>{const p=w2s(a[0],a[1]);const d=Math.hypot(p[0]-sx,p[1]-sy);if(d<bd){bd=d;best=i;}});return best;}
+function simAbout(a,p0,p1,rotOnly){const v0=[p0[0]-a[0],p0[1]-a[1]],v1=[p1[0]-a[0],p1[1]-a[1]];const l0=Math.hypot(...v0),l1=Math.hypot(...v1);if(l0<1e-9||l1<1e-9)return null;
+  const k=rotOnly?1:l1/l0,th=Math.atan2(v1[1],v1[0])-Math.atan2(v0[1],v0[0]),c=k*Math.cos(th),sn=k*Math.sin(th);
+  return[c,sn,-sn,c,a[0]-(c*a[0]-sn*a[1]),a[1]-(sn*a[0]+c*a[1])];}
+function aff3(src,dst){const[a,b,c]=src;const cr=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const L=Math.max(Math.hypot(b[0]-a[0],b[1]-a[1]),Math.hypot(c[0]-a[0],c[1]-a[1]));
+  if(Math.abs(cr)<1e-3*L*L)return null;return fitTransform(src,dst,'aff');}
+function ancDrag(d,w,shift){
+  const A=d.anc0,n=A.length,p0=d.w;let G=null,newAnc=A.map(a=>a.slice());
+  if(d.ai!=null){const i=d.ai,tgt=[A[i][0]+w[0]-p0[0],A[i][1]+w[1]-p0[1]];const o=A.filter((_,k)=>k!==i);
+    if(n===1)G=Tr(tgt[0]-A[i][0],tgt[1]-A[i][1]);
+    else if(n===2)G=simAbout(o[0],A[i],tgt,shift);
+    else G=aff3([o[0],o[1],A[i]],[o[0],o[1],tgt]);
+    if(G)newAnc[i]=tgt;}
+  else{
+    if(n===0)G=Tr(w[0]-p0[0],w[1]-p0[1]);
+    else if(n===1)G=simAbout(A[0],p0,w,shift);
+    else if(n===2)G=aff3([A[0],A[1],p0],[A[0],A[1],w]);
+    else{if(!d.lockWarned){toast(t('ancLocked'));d.lockWarned=true;}return;}}
+  if(!G)return;
+  if(!d.stepPushed){if(!S.ancBase)S.ancBase=new Map(selItems().map(it=>[it.id,it.M.slice()]));
+    S.ancSteps.push({M:[...d.base].map(([id,M])=>[id,M.slice()]),anc:d.anc0.map(a=>a.slice())});d.stepPushed=true;}
+  for(const it of selItems()){const B=d.base.get(it.id);if(B)it.M=comp(G,B);}
+  S.anc=newAnc;requestRender();refreshTr();refreshAlignLight();}
+function ancApply(silent){if(!S.ancBase)return;const base=S.ancBase;const sn=S.items.map(i=>[i.id,(base.get(i.id)||i.M).slice()]);
+  S.undo.push(sn);if(S.undo.length>200)S.undo.shift();S.redo=[];const n=base.size;S.ancBase=null;S.ancSteps=[];
+  // anchors become ordinary fixed points of the new position
+  if(!silent)toast(t('ancApplied',n));updApplyBtn();refreshAlign();requestRender();}
+function ancUndo(){if(!S.ancSteps.length)return false;const st=S.ancSteps.pop();for(const[id,M]of st.M){const it=byId(id);if(it)it.M=M;}S.anc=st.anc;
+  if(!S.ancSteps.length)S.ancBase=null;refreshPanels();requestRender();return true;}
+function ancCancel(){if(!S.ancBase)return;for(const[id,M]of S.ancBase){const it=byId(id);if(it)it.M=M.slice();}if(S.ancSteps.length)S.anc=S.ancSteps[0].anc;S.ancBase=null;S.ancSteps=[];refreshPanels();requestRender();}
+function updApplyBtn(){const b=$('bApply');if(b){b.disabled=!S.ancBase;b.classList.toggle('on',!!S.ancBase);}}
+function refreshAlignLight(){const e=$('aPend');if(e)e.textContent=S.ancBase?t('ancPending',S.ancSteps.length):t('ancNone');updApplyBtn();
+  const ab=$('aApply');if(ab)ab.disabled=!S.ancBase;const au=$('aUndo');if(au)au.disabled=!S.ancSteps.length&&!S.undo.length;const ac=$('aCancel');if(ac)ac.disabled=!S.ancBase;}
+function refreshAlign(){
+  const P=$('pAl');const its=selItems();const n=S.anc.length;
+  let h=`<div class="row"><button id="aTool" class="${S.tool==='anc'?'on':''}">⚓ ${esc(t('ancTool'))}</button></div>
+   <div class="note small">${esc(t('ancHelp'+n))}</div>
+   <div class="row"><label>${esc(t('ancSel'))}</label><span>${its.length?esc(its.length===1?its[0].name:t('multiSel',its.length)):'<span class="muted">—</span>'}</span></div>
+   <div class="row"><label>${esc(t('anchors'))}</label><span>${n} / 3</span><span class="grow"></span><button id="aClear" ${n?'':'disabled'}>${esc(t('ancClear'))}</button></div>`;
+  S.anc.forEach((a,i)=>{h+=`<div class="pt"><span class="n" style="background:#ffcc33;color:#000">${i+1}</span><span>${a[0].toFixed(1)}, ${a[1].toFixed(1)} µm</span><button class="aDel small" data-i="${i}" style="margin-left:auto">✕</button></div>`;});
+  h+=`<div class="row small muted" id="aPend"></div>
+   <div class="btns"><button id="aApply">${esc(t('ancApply'))}</button><button id="aUndo">${esc(t('ancUndo'))}</button><button id="aCancel">${esc(t('ancCancel'))}</button></div>`;
+  P.innerHTML=h;refreshAlignLight();}
+$('pAl').addEventListener('click',e=>{const el=e.target,id=el.id;
+  if(id==='aTool'){if(!S.sel.size)toast(t('ancNoSel'));setTool(S.tool==='anc'?'pan':'anc');}
+  else if(id==='aClear'){S.anc=[];refreshAlign();requestRender();}
+  else if(el.classList.contains('aDel')){S.anc.splice(+el.dataset.i,1);refreshAlign();requestRender();}
+  else if(id==='aApply')ancApply();
+  else if(id==='aUndo')doUndo();
+  else if(id==='aCancel')ancCancel();});
+$('bApply').onclick=()=>ancApply();
+
+// ---------------------------------------------------------------- zones (exported to ZEN as small PNG images)
+const ZCOL=['#ff3b3b','#ffd400','#00d0ff','#7dff3b','#ff7af5','#ff9a2e'];
+function zonePng(label,color,wUm,hUm){const L=512,ar=Math.max(wUm,1e-9)/Math.max(hUm,1e-9);const W=Math.max(16,Math.round(ar>=1?L:L*ar)),H=Math.max(16,Math.round(ar>=1?L/ar:L));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,W,H);
+  const bw=Math.max(4,Math.round(Math.min(W,H)*0.04));x.strokeStyle='#000';x.lineWidth=bw;x.strokeRect(bw/2,bw/2,W-bw,H-bw);
+  let fs=Math.min(H*0.3,W*1.6/Math.max(label.length,1));x.font='bold '+Math.round(fs)+'px Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.lineWidth=Math.max(2,fs/8);x.strokeStyle='#000';x.strokeText(label,W/2,H/2);x.fillStyle='#fff';x.fillText(label,W/2,H/2);
+  return new Promise(res=>c.toBlob(b=>res({blob:b,W,H}),'image/png'));}
+const safeName=s=>String(s).replace(/[^A-Za-z0-9_\-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40)||'zone';
+async function zoneFile(it){const r=await zonePng(it.zone.label,it.zone.color,Math.hypot(it.M[0],it.M[1]),Math.hypot(it.M[2],it.M[3]));return new File([r.blob],it.fname,{type:'image/png'});}
+async function createZone(label,color,M,opts={}){
+  ancApply(true);const g=groupOf('Zones',true);
+  const it=newItem({name:label,fname:opts.fname||('zone_'+safeName(label)+'_'+Date.now().toString(36)+'.png'),group:'Zones',imported:true,M:M.slice(),alpha:opts.alpha??0.45,zone:{label,color}});
+  it.file=await zoneFile(it);await openHeader(it);S.items.push(it);g.items.unshift(it.id);
+  if(!opts.quiet){S.sel.clear();S.sel.add(it.id);S.anchor=it.id;}refreshList();refreshPanels();requestRender();pump();return it;}
+async function updateZone(it){it.name=it.zone.label;it.file=await zoneFile(it);it.info=null;it.ch=[];it.status='idle';refreshList();pump();}
+
+// ---------------------------------------------------------------- export a COPY of the project that ZEN can open
+const num=v=>{const r=+(+v).toPrecision(15);return Object.is(r,-0)?'0':String(r);};
+function ptOf(el){const pt=el.querySelector(':scope > ParentTransform');if(!pt)return null;const g=k=>parseFloat(pt.querySelector(':scope > '+k)?.textContent||'0');return[g('M11'),g('M12'),g('M21'),g('M22'),g('M41'),g('M42')];}
+function chainOf(el){let M=ID.slice();for(let p=el.parentElement;p;p=p.parentElement){if(p.tagName==='DefaultAlignment')continue;const m=ptOf(p);if(m)M=comp(m,M);}return M;}
+function writePT(el,M){const pt=el.querySelector(':scope > ParentTransform');const set=(k,v)=>{const e=pt.querySelector(':scope > '+k);if(e)e.textContent=num(v);};
+  set('M11',M[0]);set('M12',M[1]);set('M21',M[2]);set('M22',M[3]);set('M41',M[4]);set('M42',M[5]);}
+function cornerWorld(it){ // internal centred matrix -> world matrix with origin at pixel (0,0), as stored by ZEN
+  let M=it.M.slice();if(it.isCzi){M[2]=-M[2];M[3]=-M[3];}
+  return[M[0],M[1],M[2],M[3],M[4]-0.5*(M[0]+M[2]),M[5]-0.5*(M[1]+M[3])];}
+function setText(el,tag,v){const e=el.querySelector(':scope > '+tag);if(e)e.textContent=v;}
+function newUid(used){let u;do{u=100000000+Math.floor(Math.random()*2000000000);}while(used.has(String(u)));used.add(String(u));return u;}
+function ptXml(M,cl){return`<ParentTransform><M11>${num(M[0])}</M11><M12>${num(M[1])}</M12><M13>0</M13><M14>0</M14><M21>${num(M[2])}</M21><M22>${num(M[3])}</M22><M23>0</M23><M24>0</M24><M31>0</M31><M32>0</M32><M33>1</M33><M34>0</M34><M41>${num(M[4])}</M41><M42>${num(M[5])}</M42><M43>0</M43><M44>1</M44><CenterLocalX>${cl}</CenterLocalX><CenterLocalY>${cl}</CenterLocalY></ParentTransform>`;}
+const xesc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function fsiXml(o){return`<FrameServedImage><Name>${xesc(o.name)}</Name><UID>${o.uid}</UID>${ptXml(o.M,0.5)}<IsVisible>${o.vis}</IsVisible><DefaultAlignment>${ptXml([o.W,0,0,o.H,-o.W/2,-o.H/2],0.5)}</DefaultAlignment><ViewRotation>0</ViewRotation><AcquisitionSpecUID>${o.asp}</AcquisitionSpecUID><FileName>${xesc(o.path)}</FileName><ImagingTime>0</ImagingTime><ActiveChannelFunction>0</ActiveChannelFunction><ChannelFunctions><ShaderInstance><InterfaceUID>1000</InterfaceUID><CustomName /><DisplayBlock><Brightness>0</Brightness><Contrast>1</Contrast><Invert>false</Invert></DisplayBlock><Data><Kind>ChannelDropdownData</Kind><Selected>0</Selected></Data></ShaderInstance></ChannelFunctions><Alpha>${o.alpha}</Alpha><CpxMultiCh>false</CpxMultiCh><Width>${o.W}</Width><Height>${o.H}</Height><TransPixVal>-1</TransPixVal><DwellTime>-1</DwellTime><LineAvg>-1</LineAvg><Timestamp>-1</Timestamp><Channels><Channel><FileName>${xesc(o.path)}</FileName><DetectorName>Unknown</DetectorName><CorrectionInvert>false</CorrectionInvert><CorrectionBrightness>0</CorrectionBrightness><CorrectionContrast>1</CorrectionContrast><CorrectionXSlope>0</CorrectionXSlope><CorrectionYSlope>0</CorrectionYSlope><CorrectionRSlope>0</CorrectionRSlope></Channel></Channels><FrameServerData /><DocumentURI /></FrameServedImage>`;}
+function lrXml(o){return`<LinkedRegion><CreatedIndex>0</CreatedIndex><CustomName>false</CustomName><Name>${xesc(o.name)}</Name><UID>${o.lruid}</UID>${ptXml(o.Mlr,0)}<IsVisible>${o.vis}</IsVisible><DefaultAlignment>${ptXml(o.Mlr,0)}</DefaultAlignment><MinZ>0</MinZ><MaxZ>0</MaxZ><Geometry><Type>Polygon</Type><Vertex><X>0</X><Y>0</Y></Vertex><Vertex><X>1</X><Y>0</Y></Vertex><Vertex><X>1</X><Y>1</Y></Vertex><Vertex><X>0</X><Y>1</Y></Vertex></Geometry><RotationCentre><X>0</X><Y>0</Y></RotationCentre><LinkUID>${o.asp}</LinkUID><GeometryAcquired>false</GeometryAcquired><AcquisitionLink><Name>Acquisition Link</Name><UID>${o.asp}</UID><AcquiredDataUID>${o.uid}</AcquiredDataUID><AcquisitionStateEnum>Acquired</AcquisitionStateEnum><AcquisitionMode>Undefined</AcquisitionMode><AcquisitionTypeEnum>ForImport</AcquisitionTypeEnum><AcquisitionDataTypeEnum>2DData</AcquisitionDataTypeEnum></AcquisitionLink></LinkedRegion>`;}
+function frag(doc,xml){return doc.importNode(new DOMParser().parseFromString(xml,'application/xml').documentElement,true);}
+async function buildZenCopy(newName){
+  const doc=new DOMParser().parseFromString(S.projText,'application/xml');
+  const fsiAll=Array.from(doc.getElementsByTagName('FrameServedImage'));
+  const lrByData=new Map();for(const lr of doc.getElementsByTagName('LinkedRegion')){const u=lr.querySelector('AcquisitionLink > AcquiredDataUID')?.textContent;if(u)lrByData.set(u,lr);}
+  let moved=0;
+  for(const it of S.items){if(it.fsiIndex==null||it.fsiIndex<0)continue;const el=fsiAll[it.fsiIndex];if(!el)continue;
+    const W=cornerWorld(it);const P=inv(chainOf(el));const loc=comp(P,W);
+    const old=ptOf(el);const changed=old.some((v,k)=>Math.abs(v-loc[k])>1e-7*Math.max(1,Math.abs(v)));
+    if(changed){moved++;writePT(el,loc);const lr=lrByData.get(el.querySelector(':scope > UID')?.textContent);if(lr)writePT(lr,comp(inv(chainOf(lr)),W));}
+    const vis=it.visible?'true':'false';if((el.querySelector(':scope > IsVisible')?.textContent||'true')!==vis)setText(el,'IsVisible',vis);
+    const al=Math.round(it.alpha*255);if(Math.abs(parseFloat(el.querySelector(':scope > Alpha')?.textContent)-al)>=1)setText(el,'Alpha',String(al));}
+  // new images: zones and imported JPG/PNG
+  const root=doc.documentElement,bp=root.querySelector('BioSemProject');
+  const carrier=bp.querySelector('AtlasCarrier');const dsUid=carrier.querySelector(':scope > ImportedDataSet')?.textContent,rsUid=carrier.querySelector(':scope > ImportedRegionSet')?.textContent;
+  const ds=[...carrier.children].find(e=>e.tagName==='DataSet'&&e.querySelector(':scope > UID')?.textContent===dsUid);
+  const rs=[...carrier.children].find(e=>e.querySelector(':scope > UID')?.textContent===rsUid);
+  const used=new Set([...doc.getElementsByTagName('UID'),...doc.getElementsByTagName('AcquisitionSpecUID')].map(e=>e.textContent));
+  const origRoot=(bp.parentElement.querySelector(':scope > OriginalRoot')||root.querySelector('OriginalRoot'))?.textContent||'';
+  const dataFolder=bp.querySelector(':scope > DataFolder')?.textContent||'';
+  const files=[],skipped=[];
+  for(const it of S.items){if(!it.imported)continue;
+    if(!/\.(png|jpe?g)$/i.test(it.fname)||!it.file){skipped.push(it.name);continue;}
+    if(!it.info||!it.info.W){try{await openHeader(it);}catch(e){skipped.push(it.name);continue;}}
+    const W=cornerWorld(it),Wpx=it.info.W,Hpx=it.info.H;
+    const o={name:it.name,uid:newUid(used),asp:newUid(used),lruid:newUid(used),vis:it.visible?'true':'false',alpha:Math.round(it.alpha*255),W:Wpx,H:Hpx,
+      path:origRoot+dataFolder+'\\'+it.fname};
+    o.M=comp(inv(chainOf(ds.querySelector(':scope > UID'))),W);o.Mlr=rs?comp(inv(chainOf(rs.querySelector(':scope > UID'))),W):W;
+    ds.appendChild(frag(doc,fsiXml(o)));if(rs)rs.appendChild(frag(doc,lrXml(o)));
+    files.push({name:it.fname,file:it.file});}
+  setText(bp,'Name',newName);setText(bp,'XMLFile',newName);
+  const xml='<?xml version="1.0" encoding="utf-8"?>\r\n'+new XMLSerializer().serializeToString(root);
+  return{xml,files,moved,added:files.length,skipped,dataFolder};
+}
+async function exportZen(){
+  if(!S.projText){toast(t('zenNoProj'));return;}
+  ancApply(true);
+  const newName=(S.projFileName||'project.a5proj').replace(/(_CorrView)?\.a5proj$/i,'')+'_CorrView.a5proj';
+  // ask for write permission first (needs the click gesture)
+  let dir=null;
+  if(S.savedDir&&S.savedDir.requestPermission){try{if(await S.savedDir.requestPermission({mode:'readwrite'})==='granted')dir=S.savedDir;}catch(e){console.warn(e);}}
+  if(!dir&&window.showDirectoryPicker){try{dir=await window.showDirectoryPicker(S.projHandle?{mode:'readwrite',startIn:S.projHandle}:{mode:'readwrite',id:'corrview'});}catch(e){if(e&&e.name==='AbortError')return;console.warn(e);}}
+  let r;try{r=await buildZenCopy(newName);}catch(e){console.error(e);toast(t('openErr',e&&e.message||e),8000);return;}
+  if(dir){try{
+      const fh=await dir.getFileHandle(newName,{create:true});const w=await fh.createWritable();await w.write(new Blob([r.xml],{type:'application/xml'}));await w.close();
+      if(r.files.length){const dd=await dir.getDirectoryHandle(r.dataFolder,{create:true});
+        for(const f of r.files){let exists=false;try{const h=await dd.getFileHandle(f.name);const ex=await h.getFile();exists=ex.size===f.file.size&&!/^zone_/.test(f.name);}catch(_){}
+          if(!exists){const h=await dd.getFileHandle(f.name,{create:true});const ww=await h.createWritable();await ww.write(f.file);await ww.close();}}}
+      toast(t('zenDone',newName,r.moved,r.added)+(r.skipped.length?' — '+t('zenSkip',r.skipped.join(', ')):''),9000);return;}
+    catch(e){console.warn('write failed, falling back to download',e);}}
+  // no writable folder available: show the project text so it can be saved by hand
+  showText(newName,r.xml);if(r.files.length)toast(t('zenNoPng',r.files.length),12000);
+}
+$('bZen').onclick=exportZen;
+
+// ---------------------------------------------------------------- session save / load, export
+const keyOf=it=>it.group+'|'+it.name+'|'+it.fname;
+function saveSession(){ancApply(true);
+  const data={app:'CorrView',v:1,project:S.proj,invY:S.invY,view:S.view,groups:S.groups.map(g=>({name:g.name,items:g.items.map(id=>keyOf(byId(id)))})),
+    items:S.items.map(it=>({key:keyOf(it),name:it.name,fname:it.fname,group:it.group,imported:it.imported,zone:it.zone||undefined,M:it.M,visible:it.visible,alpha:it.alpha,blackT:it.blackT,z:it.z,
+      ch:it.ch.map(c=>({on:c.on,color:c.color,min:c.min,max:c.max,gamma:c.gamma,init:c.init}))}))};
+  const txt=JSON.stringify(data,null,1),name=(S.proj||'corrview').replace(/\.a5proj$/i,'')+'.corrview.json';
+  pickSave(name,'CorrView session','application/json','.json').then(async fh=>{if(fh===false)return;if(!fh){showText(name,txt);return;}await writeTo(fh,txt);toast(t('saved'));});}
+// Saving always goes through the browser's own "Save as" dialog (File System Access API).
+async function pickSave(name,desc,mime,ext){
+  if(!window.showSaveFilePicker)return null;
+  try{return await window.showSaveFilePicker({suggestedName:name,types:[{description:desc,accept:{[mime]:[ext]}}]});}
+  catch(e){if(e&&e.name==='AbortError')return false;console.warn(e);return null;}}
+async function writeTo(fh,data){const w=await fh.createWritable();await w.write(data);await w.close();}
+function showText(title,text){const m=$('mHelp'),b=$('helpBox');b.innerHTML='';const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.className='muted';p.textContent=t('copyHint');
+  const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='width:600px;max-width:80vw;height:300px;background:#111;color:#ddd;border:1px solid #444';ta.readOnly=true;
+  b.append(h,p,ta);m.classList.add('show');ta.select();}
+function showImage(title,canvas){const m=$('mHelp'),b=$('helpBox');b.innerHTML='';const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.className='muted';p.textContent=t('imgHint');
+  const im=document.createElement('img');im.src=canvas.toDataURL('image/png');im.style.cssText='max-width:80vw;max-height:65vh';b.append(h,p,im);m.classList.add('show');}
+async function loadSession(file){
+  let d;try{d=JSON.parse(await file.text());if(d.app!=='CorrView')throw 0;}catch(e){toast(t('sesBad'));return;}
+  if(!S.loaded){S.loaded=true;$('drop').style.display='none';}
+  const map=new Map(S.items.map(i=>[keyOf(i),i]));
+  for(const s of d.items){let it=map.get(s.key);
+    if(!it&&s.zone){it=await createZone(s.zone.label,s.zone.color,s.M,{fname:s.fname,alpha:s.alpha,quiet:true});map.set(s.key,it);}
+    if(!it){if(!s.imported)continue;const f=(S.fileMap.get((s.fname||'').toLowerCase())||[])[0]||null;
+      it=newItem({name:s.name,fname:s.fname,group:s.group,file:f,imported:true,M:s.M});if(!f)it.status='missing';S.items.push(it);map.set(s.key,it);}
+    it.M=s.M.slice();it.visible=s.visible;it.alpha=s.alpha;it.blackT=!!s.blackT;
+    const zChanged=(it.z!==s.z);it.z=s.z??-1;
+    if(s.ch&&s.ch.length){it.ch=s.ch.map((c,i)=>Object.assign(it.ch[i]||{name:'C'+(i+1),hist:null,vmax:65535},{on:c.on,color:c.color,min:c.min,max:c.max,gamma:c.gamma,init:true}));}
+    if(zChanged&&it.status==='ready')it.status='idle';}
+  if(d.groups){const ng=[];for(const g of d.groups){const ids=g.items.map(k=>map.get(k)).filter(Boolean).map(i=>i.id);if(ids.length)ng.push({name:g.name,items:ids,open:true});}
+    const seen=new Set(ng.flatMap(g=>g.items));for(const g of S.groups){const rest=g.items.filter(i=>!seen.has(i));if(rest.length){const x=ng.find(n=>n.name===g.name);x?x.items.push(...rest):ng.push({name:g.name,items:rest,open:true});}}
+    for(const it of S.items)if(!ng.some(g=>g.items.includes(it.id))){let g=ng.find(n=>n.name===it.group);if(!g){g={name:it.group,items:[],open:true};ng.unshift(g);}g.items.unshift(it.id);}
+    S.groups=ng;}
+  if(typeof d.invY==='boolean'){S.invY=d.invY;$('cInvY').checked=S.invY;}
+  if(d.view)S.view=Object.assign({},d.view);
+  S.undo=[];S.redo=[];refreshList();refreshPanels();requestRender();pump();toast(t('sesLoaded'));}
+async function exportPng(){const name=(S.proj||'corrview').replace(/\.a5proj$/i,'')+'_view.png';const fh=await pickSave(name,'PNG image','image/png','.png');if(fh===false)return;
+  draw();const W=glc.width,H=glc.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(glc,0,0);
+  const dpr=window.devicePixelRatio||1;x.scale(dpr,dpr);drawScaleBar(x,W/dpr,H/dpr);
+  if(!fh){showImage(name,c);return;}
+  c.toBlob(async b=>{await writeTo(fh,b);toast('✓ '+name);},'image/png');}
+
+// ---------------------------------------------------------------- toolbar & drop
+try{if(localStorage.getItem('cv_noOpenFSA')==='1')S.noOpenFSA=true;}catch(_){}
+$('bOpen').onclick=async()=>{
+  if(window.showOpenFilePicker&&!S.noOpenFSA){let fh;
+    try{[fh]=await window.showOpenFilePicker({id:'cvproj',multiple:false,types:[{description:'ZEN Connect / Atlas project (.a5proj)',accept:{'application/octet-stream':['.a5proj']}}]});}
+    catch(e){if(e&&e.name==='AbortError')return;console.warn(e);S.noOpenFSA=true;try{localStorage.setItem('cv_noOpenFSA','1');}catch(_){}toast(t('noFsa'),6000);$('fProj').click();return;}
+    await openProjectFile(await fh.getFile(),fh);return;}
+  $('fProj').click();};
+$('fDir').onchange=e=>{const f=[...e.target.files];e.target.value='';if(S.loaded&&S.items.some(i=>i.status==='locked'))attachFiles(f);else openFolderFiles(f);};
+$('bImport').onclick=()=>$('fImg').click();
+$('fImg').onchange=e=>{const f=[...e.target.files];e.target.value='';importFiles(f);};
+$('bSave').onclick=saveSession;
+$('bLoad').onclick=()=>$('fSes').click();
+$('fSes').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadSession(f);};
+$('bPng').onclick=exportPng;
+$('bUndo').onclick=doUndo;$('bRedo').onclick=doRedo;$('bFit').onclick=()=>fitView(false);
+document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$('sCap').onchange=e=>{S.cap=+e.target.value;for(const it of S.items)if(it.status==='ready'&&!it.capOverride)it.status='idle';pump();};
+$('cOut').onchange=e=>{S.outlines=e.target.checked;requestRender();};
+$('cInvY').onchange=e=>{S.invY=e.target.checked;requestRender();refreshTr();};
+$('sLang').onchange=e=>{LANG=e.target.value;try{localStorage.setItem('cv_lang',LANG);}catch(_){ }applyI18n();refreshList();refreshPanels();};
+$('bHelp').onclick=()=>{$('helpBox').innerHTML=t('help');$('mHelp').classList.add('show');};$('mHelp').onclick=e=>{if(e.target.id==='mHelp')$('mHelp').classList.remove('show');};
+$('bAllOn').onclick=()=>{S.items.forEach(i=>i.visible=true);refreshList();requestRender();pump();};
+$('bAllOff').onclick=()=>{S.items.forEach(i=>i.visible=false);refreshList();requestRender();};
+const view=$('view');
+view.addEventListener('dragover',e=>{if(dragIds)return;e.preventDefault();$('drop').classList.add('hot');$('drop').style.display='flex';});
+view.addEventListener('dragleave',e=>{if(e.target===view||e.target===ov){$('drop').classList.remove('hot');if(S.loaded)$('drop').style.display='none';}});
+view.addEventListener('drop',async e=>{e.preventDefault();$('drop').classList.remove('hot');if(S.loaded)$('drop').style.display='none';
+  const items=[...(e.dataTransfer.items||[])];
+  const pItem=items.find(i=>i.kind==='file'&&/\.a5proj$/i.test((i.getAsFile()||{}).name||''));
+  const pHandleP=pItem&&pItem.getAsFileSystemHandle?pItem.getAsFileSystemHandle().catch(()=>null):null;
+  const ents=items.map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(ents.some(x=>x.isDirectory)){const files=[];for(const en of ents)files.push(...await filesFromEntry(en));openFolderFiles(files);return;}
+  const files=[...e.dataTransfer.files];
+  const pf=files.find(f=>/\.a5proj$/i.test(f.name));if(pf){openProjectFile(pf,pHandleP?await pHandleP:null);return;}
+  if(files.some(f=>/\.json$/i.test(f.name))){loadSession(files.find(f=>/\.json$/i.test(f.name)));return;}
+  importFiles(files);});
+new ResizeObserver(resize).observe(view);
+applyI18n();
+if(initGL()){resize();refreshPanels();}
+</script>
+</body>
+</html>

@@ -114,13 +114,14 @@ kbd{background:#333;border:1px solid #555;border-radius:3px;padding:0 4px;font-s
     <span class="sp"></span>
     <select id="sCap" data-tt="maxres"><option value="1024">1024 px</option><option value="2048" selected>2048 px</option><option value="4096">4096 px</option><option value="8192">8192 px</option></select>
     <label class="muted"><input type="checkbox" id="cOut"> <span data-t="outlines"></span></label>
-    <label class="muted"><input type="checkbox" id="cInvY"> <span data-t="invY"></span></label>
+    <label class="muted"><input type="checkbox" id="cInvY" checked> <span data-t="invY"></span></label>
+    <select id="sRot" data-tt="viewRot"><option value="0">⟳ 0°</option><option value="90">⟳ 90°</option><option value="180">⟳ 180°</option><option value="270">⟳ 270°</option></select>
     <select id="sLang"><option value="en">EN</option><option value="it">IT</option><option value="es">ES</option></select>
     <button id="bHelp" title="Help / About">?</button>
   </div>
   <div id="main">
     <div id="left">
-      <h3><span data-t="layers"></span><span class="sp"></span><button id="bAllOn" class="small" data-t="allOn"></button><button id="bAllOff" class="small" data-t="allOff"></button></h3>
+      <h3><span data-t="layers"></span><span class="sp"></span><button id="bFolder" class="small" data-tt="changeFolderT" disabled>📁</button><button id="bAllOn" class="small" data-t="allOn"></button><button id="bAllOff" class="small" data-t="allOff"></button></h3>
       <div id="layers"></div>
     </div>
     <div id="view">
@@ -154,7 +155,7 @@ kbd{background:#333;border:1px solid #555;border-radius:3px;padding:0 4px;font-s
 
 // ---------------------------------------------------------------- i18n
 const I18N={
- it:{copyHint:'Il salvataggio di file non è disponibile in questo browser. Copia questo testo in un nuovo file con il nome indicato sopra (Chrome o Edge salvano direttamente).',imgHint:'Il salvataggio di file non è disponibile in questo browser: clic destro sull’immagine e «Salva immagine con nome…».',zenNoPng:'I {0} file PNG di zone/immagini importate non sono stati scritti: usa Chrome o Edge per esportare a ZEN.',tZone:'▭ Zona',exportZen:'Esporta per ZEN…',zoneName:'Nome della zona:',zoneDef:'Zona {0}',zones:'Zone',zoneHint:'Trascina un rettangolo per marcare una zona.',
+ it:{missingSome:'{0} immagini su {1} non sono state trovate in questa cartella (es. {2}). Scegli la cartella che contiene il file .a5proj e la sua cartella «{3}».',chooseOther:'📁 Scegli un’altra cartella…',changeFolderT:'Cambia la cartella da cui leggere le immagini',viewRot:'Ruota la vista (come in ZEN)',copyHint:'Il salvataggio di file non è disponibile in questo browser. Copia questo testo in un nuovo file con il nome indicato sopra (Chrome o Edge salvano direttamente).',imgHint:'Il salvataggio di file non è disponibile in questo browser: clic destro sull’immagine e «Salva immagine con nome…».',zenNoPng:'I {0} file PNG di zone/immagini importate non sono stati scritti: usa Chrome o Edge per esportare a ZEN.',tZone:'▭ Zona',exportZen:'Esporta per ZEN…',zoneName:'Nome della zona:',zoneDef:'Zona {0}',zones:'Zone',zoneHint:'Trascina un rettangolo per marcare una zona.',
   zoneLabel:'Nome zona',zoneColor:'Colore',zenDone:'Salvato «{0}» nella cartella del progetto ({1} immagini spostate, {2} zone/immagini aggiunte). Aprilo in ZEN.',
   zenDl:'Scaricato «{0}»{1}. Metti il .a5proj accanto al progetto originale e i PNG nella cartella «{2}», poi aprilo in ZEN.',zenPng:' e {0} file PNG',
   zenNoProj:'Apri prima un progetto.',zenSkip:'Non esportate (formato non supportato per ZEN): {0}',zenAsk:'Scrivere «{0}» nella cartella del progetto? Il progetto originale non viene modificato.',
@@ -189,7 +190,7 @@ tAnc:'⚓ Ancore',align:'Trasformazione con ancore',ancApplyS:'✓ Applica',
   needFolder:'Per i file del progetto serve la cartella intera: usa «Apri progetto…».',hiddenTip:'Doppio clic su un’immagine nella lista per centrarla.',
   ofProject:'del progetto',zoomTo:'Centra',dataRange:'Dati',moveHint:'Trascina per spostare le immagini selezionate (frecce: spostamento fine).',rotHint:'Trascina attorno al centro della selezione per ruotare (Maiusc: passi di 15°).',
   help:'<h2>CorrView – guida rapida</h2><ul><li><b>Apri progetto…</b>: scegli la cartella con il file <code>.a5proj</code> (e la sua cartella <code>_data</code>). Le immagini vengono posizionate con le coordinate del progetto.</li><li><b>Navigazione</b>: rotella = zoom, trascina = sposta la vista, clic = seleziona l’immagine sotto il cursore (<kbd>Ctrl</kbd>/<kbd>Maiusc</kbd> per selezione multipla). Doppio clic nella lista = centra l’immagine.</li><li><b>Canali e istogramma</b>: nel pannello «Visualizzazione» accendi/spegni i canali, cambia colore, trascina le linee di minimo/massimo sull’istogramma, regola gamma e opacità. «Nero trasparente» rende trasparenti le zone scure (utile per sovrapporre fluorescenza su EM).</li><li><b>Z-stack</b>: di default si vede la proiezione di massima intensità; togli la spunta per scegliere un piano.</li><li><b>Spostare/ruotare</b>: strumenti «✥ Sposta» e «⟳ Ruota», oppure valori numerici nel pannello «Trasformazione». Frecce = spostamento fine. Tutto vale per tutte le immagini selezionate.</li><li><b>Ancore</b>: seleziona le immagini da trasformare e attiva «⚓ Ancore». Clicca per mettere fino a 3 ancore, poi trascina: 0 ancore = sposta, 1 = ruota/scala attorno, 2 = stira/inclina con entrambe ferme, 3 = trascina un’ancora con le altre due ferme. «✓ Applica» conferma, «↶» / Ctrl+Z torna indietro.</li><li><b>Importa immagini…</b> o trascina file nella vista: CZI, TIF, JPG, PNG, MRC.</li><li><b>Salva sessione</b>: salva posizioni e impostazioni in un file <code>.json</code> (il progetto originale non viene mai modificato). «Carica sessione» lo riapplica dopo aver aperto il progetto.</li><li><b>Risoluzione max</b>: limita i pixel caricati per immagine per risparmiare memoria; «Carica a piena risoluzione» per l’immagine selezionata.</li></ul><p class="muted">Scorciatoie: <kbd>Ctrl+Z</kbd> annulla, <kbd>Ctrl+Y</kbd> ripeti, <kbd>F</kbd> adatta vista, <kbd>Canc</kbd> rimuove immagini importate, <kbd>Esc</kbd> annulla selezione/punti.</p><p class="muted">Formati: CZI non compressi (anche mosaici e Z-stack), TIFF 8/16/32 bit (non compressi, LZW, Deflate), MRC, immagini standard. I dati non lasciano mai il computer.</p><p class="muted"><b>Informazioni.</b> CorrView 1.0 (dicembre 2026) è un software indipendente, non affiliato, approvato o supportato da Carl Zeiss Microscopy o Fibics. ZEISS, ZEN, CZI e Atlas sono marchi dei rispettivi proprietari; CorrView legge questi file solo per compatibilità. Tutte le immagini vengono elaborate localmente nel browser: nulla viene caricato in rete.</p>'},
- es:{copyHint:'Guardar archivos no está disponible en este navegador. Copia este texto en un archivo nuevo con el nombre indicado arriba (Chrome o Edge guardan directamente).',imgHint:'Guardar archivos no está disponible en este navegador: clic derecho en la imagen y «Guardar imagen como…».',zenNoPng:'Los {0} archivos PNG de zonas/imágenes importadas no se han podido escribir: usa Chrome o Edge para exportar a ZEN.',tZone:'▭ Zona',exportZen:'Exportar para ZEN…',zoneName:'Nombre de la zona:',zoneDef:'Zona {0}',zones:'Zonas',zoneHint:'Arrastra un rectángulo para marcar una zona.',
+ es:{missingSome:'No se encontraron {0} de {1} imágenes en esta carpeta (p. ej. {2}). Elige la carpeta que contiene el archivo .a5proj y su carpeta «{3}».',chooseOther:'📁 Elegir otra carpeta…',changeFolderT:'Cambiar la carpeta desde la que se leen las imágenes',viewRot:'Girar la vista (como en ZEN)',copyHint:'Guardar archivos no está disponible en este navegador. Copia este texto en un archivo nuevo con el nombre indicado arriba (Chrome o Edge guardan directamente).',imgHint:'Guardar archivos no está disponible en este navegador: clic derecho en la imagen y «Guardar imagen como…».',zenNoPng:'Los {0} archivos PNG de zonas/imágenes importadas no se han podido escribir: usa Chrome o Edge para exportar a ZEN.',tZone:'▭ Zona',exportZen:'Exportar para ZEN…',zoneName:'Nombre de la zona:',zoneDef:'Zona {0}',zones:'Zonas',zoneHint:'Arrastra un rectángulo para marcar una zona.',
   zoneLabel:'Nombre de la zona',zoneColor:'Color',zenDone:'Guardado «{0}» en la carpeta del proyecto ({1} imágenes movidas, {2} zonas/imágenes añadidas). Ábrelo en ZEN.',
   zenDl:'Descargado «{0}»{1}. Pon el .a5proj junto al proyecto original y los PNG en su carpeta «{2}», luego ábrelo en ZEN.',zenPng:' y {0} archivo(s) PNG',
   zenNoProj:'Abre primero un proyecto.',zenSkip:'No exportadas (formato no soportado para ZEN): {0}',zenAsk:'¿Escribir «{0}» en la carpeta del proyecto? El proyecto original no se modifica.',
@@ -224,7 +225,7 @@ help:'<h2>CorrView – guía rápida</h2><ul><li><b>Abrir proyecto…</b>: elige
   unsupTif:'TIFF no soportado: {0}',noWebgl:'Este navegador no soporta WebGL2. Usa Chrome, Edge o Firefox actualizados.',loadingN:'Cargando: {0} en cola',
   needFolder:'Para los archivos del proyecto hace falta la carpeta completa: usa «Abrir proyecto…».',hiddenTip:'Doble clic en una imagen de la lista para centrarla.',
   ofProject:'del proyecto',zoomTo:'Centrar',dataRange:'Datos',moveHint:'Arrastra para mover las imágenes seleccionadas (flechas: ajuste fino).',rotHint:'Arrastra alrededor del centro de la selección para rotar (Mayús: pasos de 15°).'},
- en:{copyHint:'Saving files is not available in this browser. Copy this text into a new file with the name shown above (Chrome or Edge can save directly).',imgHint:'Saving files is not available in this browser: right-click the image and choose “Save image as…”.',zenNoPng:'The {0} PNG file(s) of zones/imported images could not be written: use Chrome or Edge to export to ZEN.',tZone:'▭ Zone',exportZen:'Export to ZEN…',zoneName:'Name of the zone:',zoneDef:'Zone {0}',zones:'Zones',zoneHint:'Drag a rectangle to mark a zone.',
+ en:{missingSome:'{0} of {1} images were not found in this folder (e.g. {2}). Choose the folder that contains the .a5proj file and its “{3}” folder.',chooseOther:'📁 Choose another folder…',changeFolderT:'Change the folder used to read the images',viewRot:'Rotate the view (as in ZEN)',copyHint:'Saving files is not available in this browser. Copy this text into a new file with the name shown above (Chrome or Edge can save directly).',imgHint:'Saving files is not available in this browser: right-click the image and choose “Save image as…”.',zenNoPng:'The {0} PNG file(s) of zones/imported images could not be written: use Chrome or Edge to export to ZEN.',tZone:'▭ Zone',exportZen:'Export to ZEN…',zoneName:'Name of the zone:',zoneDef:'Zone {0}',zones:'Zones',zoneHint:'Drag a rectangle to mark a zone.',
   zoneLabel:'Zone name',zoneColor:'Colour',zenDone:'Saved “{0}” in the project folder ({1} images moved, {2} zones/images added). Open it in ZEN.',
   zenDl:'Downloaded “{0}”{1}. Put the .a5proj next to the original project and the PNG files into its “{2}” folder, then open it in ZEN.',zenPng:' and {0} PNG file(s)',
   zenNoProj:'Open a project first.',zenSkip:'Not exported (format not supported for ZEN): {0}',zenAsk:'Write “{0}” into the project folder? The original project is not changed.',
@@ -539,7 +540,7 @@ function fitTransform(src,dst,mode){
 }
 
 // ---------------------------------------------------------------- state
-const S={items:[],groups:[],sel:new Set(),anchor:null,view:{cx:0,cy:0,z:1},tool:'pan',invY:false,cap:2048,outlines:false,
+const S={items:[],groups:[],sel:new Set(),anchor:null,view:{cx:0,cy:0,z:1},tool:'pan',invY:true,rot:0,cap:2048,outlines:false,
   proj:'',fileMap:new Map(),undo:[],redo:[],anc:[],ancBase:null,ancSteps:[],nid:1,loaded:false};
 const byId=id=>S.items.find(i=>i.id===id);
 const $=id=>document.getElementById(id);
@@ -572,7 +573,7 @@ function parseProject(text){
       const tag=ch.tagName;if(SKIP.has(tag))continue;
       if(tag==='FrameServedImage'){
         const pt=readPT(ch);if(!pt)continue;
-        const fn0=(ch.querySelector(':scope > FileName')?.textContent||'').split(/[\\/]/).pop();
+        const fn0=(ch.querySelector(':scope > FileName')?.textContent||ch.querySelector(':scope > Channels > Channel > FileName')?.textContent||ch.querySelector(':scope > DocumentURI')?.textContent||'').trim().split(/[\\/]/).pop();
         // In Atlas/ZEN Connect the translation (M41,M42) is the position of the image corner (pixel 0,0):
         // the region geometry is the unit square (0,0)-(1,1). CenterLocalX/Y is only the rotation pivot.
         // Internally CorrView uses centred local coords, so shift by half a unit square.
@@ -586,7 +587,7 @@ function parseProject(text){
         let Mst=null;const da=ch.querySelector(':scope > DefaultAlignment');const dpt=da&&readPT(da);
         const W0=parseFloat(ch.querySelector(':scope > Width')?.textContent),H0=parseFloat(ch.querySelector(':scope > Height')?.textContent);
         if(dpt&&!(Math.abs(dpt.M[0]-W0)<1e-6&&Math.abs(dpt.M[3]-H0)<1e-6))Mst=flipV(comp(PD,toC(dpt.M)));
-        const fn=(ch.querySelector(':scope > FileName')?.textContent||'').split(/[\\/]/).pop();
+        const fn=(ch.querySelector(':scope > FileName')?.textContent||ch.querySelector(':scope > Channels > Channel > FileName')?.textContent||ch.querySelector(':scope > DocumentURI')?.textContent||'').trim().split(/[\\/]/).pop();
         const fsd=[];const fsdEl=ch.querySelector(':scope > FrameServerData');
         if(fsdEl&&fsdEl.textContent.trim()){try{const u=b64bytes(fsdEl.textContent);const s=new TextDecoder('utf-8').decode(u);const a=s.indexOf('<tmp>'),b=s.indexOf('</tmp>');
           if(a>=0&&b>a){const d2=new DOMParser().parseFromString(s.slice(a,b+6),'application/xml');
@@ -606,9 +607,13 @@ function parseProject(text){
 }
 
 // ---------------------------------------------------------------- open folder / files
-async function filesFromDirHandle(dh,prefix=''){const out=[];
-  for await(const [name,h] of dh.entries()){if(h.kind==='file'){let f;try{f=await h.getFile();}catch(e){console.warn(name,e);continue;}try{Object.defineProperty(f,'relPath',{value:prefix+name});}catch(e){}out.push(f);}
-    else if(!name.startsWith('.'))out.push(...await filesFromDirHandle(h,prefix+name+'/'));}return out;}
+async function filesFromDirHandle(dh,prefix='',want=null,depth=0){const out=[];if(depth>8)return out;
+  try{for await(const [name,h] of dh.entries()){
+    if(h.kind==='file'){if(want&&!want.has(name.toLowerCase()))continue;let f;try{f=await h.getFile();}catch(e){console.warn(name,e);S.readErr=(S.readErr||0)+1;continue;}
+      try{Object.defineProperty(f,'relPath',{value:prefix+name});}catch(e){}out.push(f);}
+    else if(!name.startsWith('.')&&!/^(\$RECYCLE\.BIN|System Volume Information|node_modules)$/i.test(name))out.push(...await filesFromDirHandle(h,prefix+name+'/',want,depth+1));}}
+  catch(e){console.warn('cannot read folder',prefix,e);S.readErr=(S.readErr||0)+1;}
+  return out;}
 async function filesFromEntry(ent,prefix=''){
   if(ent.isFile)return[await new Promise((res,rej)=>ent.file(f=>{try{Object.defineProperty(f,'relPath',{value:prefix+ent.name});}catch(e){}res(f);},rej))];
   const rdr=ent.createReader();const all=[];let batch;
@@ -629,9 +634,12 @@ async function openFolderFiles2(files){
     if(confirm(t('importAll',imgs.length)))await importFiles(imgs);return;}
   let pf=projs[0];
   if(projs.length>1){const list=projs.map((p,i)=>(i+1)+') '+relPath(p)).join('\n');const k=parseInt(prompt(t('chooseProj')+'\n'+list,'1'));if(!(k>=1&&k<=projs.length))return;pf=projs[k-1];}
+  S.projRel=relPath(pf).slice(0,relPath(pf).length-pf.name.length);
   buildProject(parseProject(await pf.text()),pf.name,true);
 }
-function pickFile(fname){const cand=S.fileMap.get((fname||'').toLowerCase())||[];const df=S.pr&&S.pr.dataFolder;return cand.find(f=>df&&relPath(f).includes(df))||cand[0]||null;}
+function pickFile(fname){const cand=S.fileMap.get((fname||'').toLowerCase())||[];if(cand.length<2)return cand[0]||null;
+  const df=((S.pr&&S.pr.dataFolder)||'').toLowerCase(),pd=(S.projRel||'').toLowerCase(),rp=f=>relPath(f).toLowerCase();
+  return cand.find(f=>df&&rp(f).startsWith(pd+df+'/'))||cand.find(f=>pd&&rp(f).startsWith(pd))||cand.find(f=>df&&rp(f).includes('/'+df+'/'))||cand.find(f=>df&&rp(f).includes(df))||cand[0];}
 function buildProject(pr,fname,haveFiles){
   resetAll();S.pr=pr;S.projText=pr.text;S.projFileName=fname;S.proj=pr.name||fname;document.title='CorrView – '+S.proj;
   if(!haveFiles)S.fileMap=new Map();
@@ -642,23 +650,28 @@ function buildProject(pr,fname,haveFiles){
     const it=newItem({name:r.name,fname:r.fname,group:r.group,file,M:r.M,Mst:r.Mst,visible:r.visible,alpha:r.alpha,fsd:r.fsd,fsiIndex:r.fsiIndex,isCzi:r.isCzi});
     if(!file){it.status=haveFiles?'missing':'locked';if(haveFiles)missing++;}
     S.items.push(it);groupOf(r.group,true).items.unshift(it.id);}
-  S.loaded=true;$('drop').style.display='none';
+  S.loaded=true;$('drop').style.display='none';$('bFolder').disabled=false;
   fitView(true);refreshList();refreshPanels();requestRender();pump();
   if(haveFiles){showGrant(false);toast(t('loaded',pr.items.length,missing),4000);}
 }
 function attachFiles(files){
   S.fileMap=new Map();for(const f of files){const k=f.name.toLowerCase();if(!S.fileMap.has(k))S.fileMap.set(k,[]);S.fileMap.get(k).push(f);}
-  let missing=0;
-  for(const it of S.items){if(it.imported||(it.status!=='locked'&&it.status!=='missing'))continue;
-    const f=pickFile(it.fname);if(f){it.file=f;it.status='idle';it.err='';}else{it.status='missing';missing++;}}
-  showGrant(false);refreshList();refreshPanels();requestRender();pump();
-  toast(t('loaded',S.items.filter(i=>!i.imported).length,missing),4000);}
+  const pf=files.find(f=>f.name.toLowerCase()===(S.projFileName||'').toLowerCase());S.projRel=pf?relPath(pf).slice(0,relPath(pf).length-pf.name.length):'';
+  let missing=0,found=0;const miss=[];
+  for(const it of S.items){if(it.imported)continue;
+    const f=pickFile(it.fname);
+    if(f){found++;if(f!==it.file){it.file=f;it.info=null;it.ch=[];if(it.tex){gl.deleteTexture(it.tex);it.tex=null;}it.status='idle';it.err='';}}
+    else{missing++;miss.push(it.fname||it.name);it.file=null;if(it.tex){gl.deleteTexture(it.tex);it.tex=null;}it.status='missing';}}
+  refreshList();refreshPanels();requestRender();pump();
+  if(missing){showGrant(true,t('missingSome',missing,found+missing,miss.slice(0,3).join(', ')+(miss.length>3?'…':''),(S.pr&&S.pr.dataFolder)||'_data'));}
+  else{showGrant(false);S.grantForcePick=false;toast(t('loaded',found,0),4000);}
+  S.readErr=0;}
 // ---- open the .a5proj file itself, then ask once for read access to its folder
 const projKey=()=>'proj:'+(S.projFileName||'');
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('corrview',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
 async function idbGet(k){try{const db=await idb();return await new Promise(res=>{const q=db.transaction('h').objectStore('h').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});}catch(e){return null;}}
 async function idbSet(k,v){try{const db=await idb();db.transaction('h','readwrite').objectStore('h').put(v,k);}catch(e){}}
-function showGrant(on){const g=$('grant');g.classList.toggle('show',!!on);if(on){$('grantMsg').textContent=t('grantMsg');$('bGrant').textContent=S.savedDir?t('grantAgain'):t('grantBtn');}}
+function showGrant(on,msg){const g=$('grant');g.classList.toggle('show',!!on);if(on){$('grantMsg').textContent=msg||t('grantMsg');$('bGrant').textContent=msg?t('chooseOther'):(S.savedDir?t('grantAgain'):t('grantBtn'));S.grantForcePick=!!msg;}}
 async function openProjectFile(file,fh){
   try{const pr=parseProject(await file.text());buildProject(pr,file.name,false);S.projHandle=fh||null;S.savedDir=null;showGrant(true);
     const dh=await idbGet(projKey());
@@ -666,18 +679,21 @@ async function openProjectFile(file,fh){
   catch(e){console.error(e);toast(t('openErr',e&&e.message||e),8000);}}
 async function grantWithDir(dh,quiet){
   toast(t('reading','…'),20000);let files;
-  try{files=await filesFromDirHandle(dh);}catch(e){console.error(e);toast(t('openErr',e&&e.message||e),8000);return false;}
-  if(!files.some(f=>f.name.toLowerCase()===(S.projFileName||'').toLowerCase())){toast(t('wrongDir',S.projFileName),7000);return false;}
-  attachFiles(files);idbSet(projKey(),dh);S.savedDir=dh;return true;}
-$('bGrant').onclick=async()=>{
+  const want=new Set([(S.projFileName||'').toLowerCase(),...S.items.filter(i=>!i.imported).map(i=>(i.fname||'').toLowerCase())]);
+  try{files=await filesFromDirHandle(dh,'',want);}catch(e){console.error(e);toast(t('openErr',e&&e.message||e),8000);return false;}
+  if(!files.some(f=>f.name.toLowerCase()===(S.projFileName||'').toLowerCase())){showGrant(true,t('wrongDir',S.projFileName));return false;}
+  attachFiles(files);if(S.items.some(i=>!i.imported&&i.file)){idbSet(projKey(),dh);S.savedDir=dh;}return true;}
+$('bGrant').onclick=()=>grantClick();
+async function grantClick(){
   try{
-    if(S.savedDir&&S.savedDir.requestPermission){const p=await S.savedDir.requestPermission({mode:'read'});if(p==='granted'&&await grantWithDir(S.savedDir))return;}
+    if(S.savedDir&&S.savedDir.requestPermission&&!S.grantForcePick){const p=await S.savedDir.requestPermission({mode:'read'});if(p==='granted'&&await grantWithDir(S.savedDir))return;}
     if(window.showDirectoryPicker&&!S.noFSA){let dh;
       try{dh=await window.showDirectoryPicker(S.projHandle?{mode:'read',startIn:S.projHandle}:{mode:'read',id:'corrview'});}
       catch(e){if(e&&e.name==='AbortError')return;console.warn(e);S.noFSA=true;toast(t('retry'),6000);return;}
       await grantWithDir(dh);return;}
     $('fDir').click();
-  }catch(e){console.error(e);toast(t('openErr',e&&e.message||e),8000);}};
+  }catch(e){console.error(e);toast(t('openErr',e&&e.message||e),8000);}}
+$('bFolder').onclick=()=>{S.grantForcePick=true;grantClick();};
 $('fProj').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openProjectFile(f,null);};
 function resetAll(){
   for(const it of S.items)if(it.tex)gl.deleteTexture(it.tex);
@@ -696,7 +712,7 @@ async function importFiles(files){
     const W=it.info?.W||1000,H=it.info?.H||1000,px=it.info?.px||it.info?.meta?.px||0;
     const vw=viewW()/S.view.z;let sx=px?px*W:vw*0.5,sy=px?px*H:vw*0.5*H/W;
     if(first){sx=sx||1000;sy=sy||1000;}
-    it.M=[sx,0,0,sy*(S.invY?-1:1),S.view.cx,S.view.cy];it.M0=it.M.slice();
+    {const u=sd2w(1,0),v=sd2w(0,1),lu=Math.hypot(...u),lv=Math.hypot(...v);it.M=[u[0]/lu*sx,u[1]/lu*sx,v[0]/lv*sy,v[1]/lv*sy,S.view.cx,S.view.cy];}it.M0=it.M.slice();
     S.items.push(it);g.items.unshift(it.id);}
   if(first)fitView(true);
   refreshList();refreshPanels();requestRender();pump();
@@ -782,8 +798,11 @@ function upload(it,r){
   for(let i=0;i<n;i++)gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,r.w,r.h,1,gl.RED_INTEGER,gl.UNSIGNED_SHORT,r.chans[i]);
   it.tex=tex;it.tw=r.w;it.th=r.h;it.ntex=n;}
 const viewW=()=>$('view').clientWidth,viewH=()=>$('view').clientHeight;
-function w2s(x,y){const v=S.view,ys=S.invY?-1:1;return[(x-v.cx)*v.z+viewW()/2,(y-v.cy)*v.z*ys+viewH()/2];}
-function s2w(sx,sy){const v=S.view,ys=S.invY?-1:1;return[(sx-viewW()/2)/v.z+v.cx,(sy-viewH()/2)/(v.z*ys)+v.cy];}
+// world -> screen: flip Y (ZEN convention: Y up) then rotate the view by S.rot degrees (clockwise)
+function VM(){const ys=S.invY?-1:1,r=(S.rot||0)*Math.PI/180,c=Math.round(Math.cos(r)),sn=Math.round(Math.sin(r));return[c,-sn*ys,sn,c*ys];}
+function w2s(x,y){const v=S.view,[a,b,c,d]=VM(),dx=x-v.cx,dy=y-v.cy;return[(a*dx+b*dy)*v.z+viewW()/2,(c*dx+d*dy)*v.z+viewH()/2];}
+function sd2w(px,py){const[a,b,c,d]=VM(),det=a*d-b*c,z=S.view.z;return[(d*px-b*py)/det/z,(-c*px+a*py)/det/z];}
+function s2w(sx,sy){const v=S.view,q=sd2w(sx-viewW()/2,sy-viewH()/2);return[q[0]+v.cx,q[1]+v.cy];}
 function drawOrder(){const out=[];for(let gi=S.groups.length-1;gi>=0;gi--){const g=S.groups[gi];for(let k=g.items.length-1;k>=0;k--){const it=byId(g.items[k]);if(it)out.push(it);}}return out;} // bottom → top
 let needDraw=false;function requestRender(){if(!needDraw){needDraw=true;requestAnimationFrame(draw);}}
 function resize(){const dpr=window.devicePixelRatio||1,W=viewW(),H=viewH();for(const c of[glc,ov]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}requestRender();}
@@ -792,10 +811,11 @@ function draw(){needDraw=false;if(!gl)return;
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(ploc.p);gl.vertexAttribPointer(ploc.p,2,gl.FLOAT,false,0,0);
   gl.activeTexture(gl.TEXTURE0);gl.uniform1i(ploc.uT,0);
-  const v=S.view,ys=S.invY?-1:1,kx=2*v.z/W,ky=-2*v.z*ys/H;
+  const v=S.view,[va,vb,vc,vd]=VM(),kx=2*v.z/W,kyy=2*v.z/H;
   for(const it of drawOrder()){
     if(!it.visible||!it.tex||it.alpha<=0)continue;const M=it.M;
-    gl.uniformMatrix3fv(ploc.uM,false,[kx*M[0],ky*M[1],0,kx*M[2],ky*M[3],0,kx*(M[4]-v.cx),ky*(M[5]-v.cy),1]);
+    const ex=M[4]-v.cx,ey=M[5]-v.cy;
+    gl.uniformMatrix3fv(ploc.uM,false,[kx*(va*M[0]+vb*M[1]),-kyy*(vc*M[0]+vd*M[1]),0,kx*(va*M[2]+vb*M[3]),-kyy*(vc*M[2]+vd*M[3]),0,kx*(va*ex+vb*ey),-kyy*(vc*ex+vd*ey),1]);
     const n=it.ntex,C=new Float32Array(24),P=new Float32Array(32);
     for(let i=0;i<n;i++){const c=it.ch[i];C.set(c.color,3*i);P.set([c.min,c.max,1/Math.max(c.gamma,.01),c.on?1:0],4*i);}
     gl.uniform1i(ploc.uN,n);gl.uniform3fv(ploc.uC,C);gl.uniform4fv(ploc.uP,P);gl.uniform1f(ploc.uA,it.alpha);gl.uniform1i(ploc.uBT,it.blackT?1:0);
@@ -816,7 +836,7 @@ function drawOverlay(){
     // mark the image's top-left corner (orientation)
     oc.fillStyle='#3d8bfd';oc.fillRect(c[0][0]-3,c[0][1]-3,6,6);}
   if((S.tool==='rot'||S.tool==='move')&&S.sel.size){const p=selCenter();if(p){const s=w2s(p[0],p[1]);oc.strokeStyle='#fff';oc.lineWidth=1;oc.beginPath();oc.arc(s[0],s[1],5,0,7);oc.moveTo(s[0]-9,s[1]);oc.lineTo(s[0]+9,s[1]);oc.moveTo(s[0],s[1]-9);oc.lineTo(s[0],s[1]+9);oc.stroke();}}
-  if(drag&&drag.zone&&drag.zw){const a=w2s(drag.w[0],drag.w[1]),b=w2s(drag.zw[0],drag.zw[1]);oc.setLineDash([5,3]);oc.lineWidth=1.5;oc.strokeStyle='#ffdd55';oc.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);oc.setLineDash([]);}
+  if(drag&&drag.zone&&drag.zs){const a=[drag.sx,drag.sy],b=drag.zs;oc.setLineDash([5,3]);oc.lineWidth=1.5;oc.strokeStyle='#ffdd55';oc.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);oc.setLineDash([]);}
   // pending anchor transform: ghost of the original outlines
   if(S.ancBase){oc.setLineDash([6,4]);oc.lineWidth=1.5;oc.strokeStyle='rgba(255,170,60,.8)';for(const id of S.sel){const M=S.ancBase.get(id);if(M){polyPath(M);oc.stroke();}}oc.setLineDash([]);}
   // anchors
@@ -833,7 +853,7 @@ function drawScaleBar(c,W,H){if(!S.loaded)return;const um=niceLen(140/S.view.z),
 
 // ---------------------------------------------------------------- view helpers
 function bbox(items){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const it of items)for(const p of corners(it.M)){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}return isFinite(x0)?[x0,y0,x1,y1]:null;}
-function fitTo(b){if(!b)return;const W=viewW(),H=viewH();S.view.cx=(b[0]+b[2])/2;S.view.cy=(b[1]+b[3])/2;S.view.z=Math.min(W/Math.max(b[2]-b[0],1e-6),H/Math.max(b[3]-b[1],1e-6))*0.9;requestRender();}
+function fitTo(b){if(!b)return;const W=viewW(),H=viewH();S.view.cx=(b[0]+b[2])/2;S.view.cy=(b[1]+b[3])/2;let bw=b[2]-b[0],bh=b[3]-b[1];if((S.rot||0)%180)[bw,bh]=[bh,bw];S.view.z=Math.min(W/Math.max(bw,1e-6),H/Math.max(bh,1e-6))*0.9;requestRender();}
 function fitView(robust){
   let its=S.items.filter(i=>i.visible);if(!its.length)its=S.items;if(!its.length)return;
   if(robust&&its.length>3){ // ignore far outliers (e.g. a session far away on the stage)
@@ -877,9 +897,9 @@ ov.addEventListener('pointermove',e=>{
   $('stXY').textContent='X '+w[0].toFixed(2)+'  Y '+w[1].toFixed(2)+' µm';
   if(!drag){const h=S.loaded?hitTest(w[0],w[1]):null;const nid=h?h.id:null;if(nid!==hoverId){hoverId=nid;$('stName').textContent=h?h.name:'';requestRender();}return;}
   const dx=sx-drag.sx,dy=sy-drag.sy;if(Math.hypot(dx,dy)>3)drag.moved=true;if(!drag.moved)return;
-  if(drag.tool==='pan'||drag.panInstead||(drag.tool==='anc'&&!S.sel.size)){const ys=S.invY?-1:1;S.view.cx=drag.w[0]-dx/S.view.z;S.view.cy=drag.w[1]-dy/(S.view.z*ys);requestRender();}
+  if(drag.tool==='pan'||drag.panInstead||(drag.tool==='anc'&&!S.sel.size)){const q=sd2w(dx,dy);S.view.cx=drag.w[0]-q[0];S.view.cy=drag.w[1]-q[1];requestRender();}
   else if(drag.tool==='anc'&&drag.base){ancDrag(drag,w,e.shiftKey);}
-  else if(drag.zone){drag.zw=w;requestRender();}
+  else if(drag.zone){drag.zw=w;drag.zs=[sx,sy];requestRender();}
   else if(drag.tool==='move'&&drag.base){const G=Tr(w[0]-drag.w[0],w[1]-drag.w[1]);for(const it of selItems())it.M=comp(G,drag.base.get(it.id));requestRender();refreshTr();}
   else if(drag.tool==='rot'&&drag.base&&drag.piv){const p=drag.piv;let th=Math.atan2(w[1]-p[1],w[0]-p[0])-Math.atan2(drag.w[1]-p[1],drag.w[0]-p[0]);
     if(e.shiftKey){const st=Math.PI/12;th=Math.round(th/st)*st;}const G=Rot(th,p[0],p[1]);for(const it of selItems())it.M=comp(G,drag.base.get(it.id));requestRender();refreshTr();}
@@ -890,9 +910,9 @@ ov.addEventListener('pointerup',e=>{
   if(!d.moved&&d.button===0){
     if(d.tool==='anc'){if(d.ai==null){if(S.anc.length>=3)toast(t('ancMax'));else{S.anc.push(d.w.slice());refreshAlign();}}}
     else if(d.tool==='pan'||d.tool==='move'||d.tool==='rot'){const h=hitTest(d.w[0],d.w[1]);if(h)select(h.id,d.ctrl||d.shift,false);else if(!d.ctrl&&!d.shift){S.sel.clear();refreshList();refreshPanels();}}}
-  if(d.zone&&d.moved&&d.zw){const x0=Math.min(d.w[0],d.zw[0]),y0=Math.min(d.w[1],d.zw[1]),w=Math.abs(d.zw[0]-d.w[0]),h=Math.abs(d.zw[1]-d.w[1]);
-    if(w*S.view.z>4&&h*S.view.z>4){const n=S.items.filter(i=>i.zone).length+1;const lab=prompt(t('zoneName'),t('zoneDef',n));
-      if(lab!==null)createZone(lab||t('zoneDef',n),ZCOL[(n-1)%ZCOL.length],[w,0,0,h*(S.invY?-1:1),x0+w/2,y0+h/2]);}}
+  if(d.zone&&d.moved&&d.zs){const x0=Math.min(d.sx,d.zs[0]),x1=Math.max(d.sx,d.zs[0]),y0=Math.min(d.sy,d.zs[1]),y1=Math.max(d.sy,d.zs[1]);
+    if(x1-x0>4&&y1-y0>4){const A=s2w(x0,y0),B=s2w(x1,y0),D=s2w(x0,y1);const n=S.items.filter(i=>i.zone).length+1;const lab=prompt(t('zoneName'),t('zoneDef',n));
+      if(lab!==null)createZone(lab||t('zoneDef',n),ZCOL[(n-1)%ZCOL.length],[B[0]-A[0],B[1]-A[1],D[0]-A[0],D[1]-A[1],(B[0]+D[0])/2,(B[1]+D[1])/2]);}}
   if(!d.moved&&d.button===2&&d.ancRm!=null){S.anc.splice(d.ancRm,1);refreshAlign();}
   if(d.tool==='anc'&&d.moved&&d.stepPushed)refreshPanels();
   if(d.moved&&d.base&&d.tool!=='anc')refreshPanels();
@@ -911,8 +931,8 @@ window.addEventListener('keydown',e=>{
   if(k==='enter'&&S.ancBase){ancApply();return;}
   if(k==='f'){fitView(false);return;}
   if(k==='delete'||k==='backspace'){removeImported();return;}
-  if(e.key.startsWith('Arrow')&&S.sel.size){e.preventDefault();const st=(e.shiftKey?10:1)/S.view.z,ys=S.invY?-1:1;
-    const d={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st*ys],ArrowDown:[0,st*ys]}[e.key];
+  if(e.key.startsWith('Arrow')&&S.sel.size){e.preventDefault();const st=e.shiftKey?10:1;
+    const d=sd2w(...{ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key]);
     if(!nudgeT||Date.now()-nudgeT>800)pushUndo();nudgeT=Date.now();applyWorld(Tr(d[0],d[1]));refreshTr();}});
 let nudgeT=0;
 function setTool(tl){if(S.tool==='anc'&&tl!=='anc')ancApply(true);S.tool=tl;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.tool===tl));ov.className=tl==='pan'?'':tl;
@@ -1221,7 +1241,7 @@ $('bZen').onclick=exportZen;
 // ---------------------------------------------------------------- session save / load, export
 const keyOf=it=>it.group+'|'+it.name+'|'+it.fname;
 function saveSession(){ancApply(true);
-  const data={app:'CorrView',v:1,project:S.proj,invY:S.invY,view:S.view,groups:S.groups.map(g=>({name:g.name,items:g.items.map(id=>keyOf(byId(id)))})),
+  const data={app:'CorrView',v:1,project:S.proj,invY:S.invY,rot:S.rot,view:S.view,groups:S.groups.map(g=>({name:g.name,items:g.items.map(id=>keyOf(byId(id)))})),
     items:S.items.map(it=>({key:keyOf(it),name:it.name,fname:it.fname,group:it.group,imported:it.imported,zone:it.zone||undefined,M:it.M,visible:it.visible,alpha:it.alpha,blackT:it.blackT,z:it.z,
       ch:it.ch.map(c=>({on:c.on,color:c.color,min:c.min,max:c.max,gamma:c.gamma,init:c.init}))}))};
   const txt=JSON.stringify(data,null,1),name=(S.proj||'corrview').replace(/\.a5proj$/i,'')+'.corrview.json';
@@ -1254,6 +1274,7 @@ async function loadSession(file){
     for(const it of S.items)if(!ng.some(g=>g.items.includes(it.id))){let g=ng.find(n=>n.name===it.group);if(!g){g={name:it.group,items:[],open:true};ng.unshift(g);}g.items.unshift(it.id);}
     S.groups=ng;}
   if(typeof d.invY==='boolean'){S.invY=d.invY;$('cInvY').checked=S.invY;}
+  if(typeof d.rot==='number'){S.rot=d.rot;$('sRot').value=String(d.rot);}
   if(d.view)S.view=Object.assign({},d.view);
   S.undo=[];S.redo=[];refreshList();refreshPanels();requestRender();pump();toast(t('sesLoaded'));}
 async function exportPng(){const name=(S.proj||'corrview').replace(/\.a5proj$/i,'')+'_view.png';const fh=await pickSave(name,'PNG image','image/png','.png');if(fh===false)return;
@@ -1270,7 +1291,7 @@ $('bOpen').onclick=async()=>{
     catch(e){if(e&&e.name==='AbortError')return;console.warn(e);S.noOpenFSA=true;try{localStorage.setItem('cv_noOpenFSA','1');}catch(_){}toast(t('noFsa'),6000);$('fProj').click();return;}
     await openProjectFile(await fh.getFile(),fh);return;}
   $('fProj').click();};
-$('fDir').onchange=e=>{const f=[...e.target.files];e.target.value='';if(S.loaded&&S.items.some(i=>i.status==='locked'))attachFiles(f);else openFolderFiles(f);};
+$('fDir').onchange=e=>{const f=[...e.target.files];e.target.value='';if(S.loaded&&S.projFileName&&(S.grantForcePick||S.items.some(i=>i.status==='locked'||i.status==='missing')))attachFiles(f);else openFolderFiles(f);};
 $('bImport').onclick=()=>$('fImg').click();
 $('fImg').onchange=e=>{const f=[...e.target.files];e.target.value='';importFiles(f);};
 $('bSave').onclick=saveSession;
@@ -1282,6 +1303,7 @@ document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>setTool(b.dataset.to
 $('sCap').onchange=e=>{S.cap=+e.target.value;for(const it of S.items)if(it.status==='ready'&&!it.capOverride)it.status='idle';pump();};
 $('cOut').onchange=e=>{S.outlines=e.target.checked;requestRender();};
 $('cInvY').onchange=e=>{S.invY=e.target.checked;requestRender();refreshTr();};
+$('sRot').onchange=e=>{S.rot=+e.target.value;requestRender();};
 $('sLang').onchange=e=>{LANG=e.target.value;try{localStorage.setItem('cv_lang',LANG);}catch(_){ }applyI18n();refreshList();refreshPanels();};
 $('bHelp').onclick=()=>{$('helpBox').innerHTML=t('help');$('mHelp').classList.add('show');};$('mHelp').onclick=e=>{if(e.target.id==='mHelp')$('mHelp').classList.remove('show');};
 $('bAllOn').onclick=()=>{S.items.forEach(i=>i.visible=true);refreshList();requestRender();pump();};
